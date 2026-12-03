@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef, type ReactNode } from "react"
 import { connectRemote } from "./vaultSync"
+import { pullWithMergeFallback } from "./gitPull"
 import { confirm as tauriConfirm } from "@tauri-apps/plugin-dialog"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { useT } from "./i18n"
@@ -1528,7 +1529,7 @@ export default function GitBar({
     async (op: "fetch" | "push" | "pull") => {
       setRemoteOp(op)
       try {
-        const r = await git(op)
+        const r = op === "pull" ? await pullWithMergeFallback(git) : await git(op)
         if (r.code !== 0) throw new Error(r.stderr || r.stdout)
         showToast(
           { fetch: g.fetchSuccess, push: g.pushSuccess, pull: g.pullSuccess }[op],
@@ -1536,6 +1537,8 @@ export default function GitBar({
         )
         refresh()
       } catch (e) {
+        // A merge that stopped on a conflict stays in progress: show it.
+        if (op === "pull") refresh()
         showToast(
           {
             fetch: g.fetchError(String(e)),
