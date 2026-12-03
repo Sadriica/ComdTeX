@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.38.2] - 2026-12-02
+
+### Fixed
+- **Pull in the Git panel works on diverged branches.** With no `pull.rebase` or `pull.ff` setting, git refuses a plain `git pull` when your branch and the remote both have new commits, and the panel showed git's whole hint text as the error. The panel now repeats that pull as a merge, the same choice **Bring changes** makes; a merge that stops on a conflict opens the conflict screen. Anyone who configured `pull.rebase` or `pull.ff` keeps their setting.
+
 ## [1.38.1] - 2026-11-24
 
 ### Fixed
