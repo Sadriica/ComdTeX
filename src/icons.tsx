@@ -30,6 +30,7 @@ export {
   CircleX,
   Clock,
   Cloud,
+  CloudOff,
   Command,
   Copy,
   CornerDownLeft,

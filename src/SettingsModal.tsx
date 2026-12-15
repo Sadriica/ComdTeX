@@ -8,6 +8,8 @@ import { PROVIDER_PRESETS, getPreset, checkConnection, type AiCheck } from "./ai
 import { providerLabel, type CloudProvider } from "./cloudSync"
 import { postureCopy, type SyncPosture } from "./syncPosture"
 import SyncSetup from "./SyncSetup"
+import CouncilSetup from "./CouncilSetup"
+import type { CouncilController } from "./councilSync/useCouncilSync"
 import type { SyncReason } from "./useVaultSync"
 import type { SyncOutcome } from "./vaultSync"
 import { findSettings, type SettingsSectionId } from "./settingsIndex"
@@ -34,11 +36,15 @@ interface SettingsModalProps {
   runSync?: (reason: SyncReason) => Promise<SyncOutcome | null>
   /** The vault became a repository or gained a remote. */
   onRepoChanged?: () => void
+  /** Council notes sync for the open vault. */
+  council?: CouncilController
+  /** Folders at the top of the vault, offered when choosing what syncs. */
+  councilFolderSuggestions?: string[]
   onClose: () => void
   onChange: (partial: Partial<Settings>) => void
 }
 
-type SectionId = "general" | "editor" | "preview" | "dailyNotes" | "pdf" | "ai" | "sync"
+type SectionId = "general" | "editor" | "preview" | "dailyNotes" | "pdf" | "ai" | "sync" | "council"
 
 export default function SettingsModal({
   open,
@@ -50,6 +56,8 @@ export default function SettingsModal({
   vaultPath = null,
   runSync,
   onRepoChanged,
+  council,
+  councilFolderSuggestions = [],
   onClose,
   onChange,
 }: SettingsModalProps) {
@@ -117,6 +125,7 @@ export default function SettingsModal({
     { id: "dailyNotes", label: t.settings.sections.dailyNotes },
     { id: "pdf", label: t.settings.sections.pdf },
     { id: "sync", label: t.settings.sections.sync },
+    ...(council ? [{ id: "council" as const, label: t.settings.sections.council }] : []),
     { id: "ai", label: t.aiSettings.section },
   ]
 
@@ -147,6 +156,7 @@ export default function SettingsModal({
     dailyNotes: "daily-notes",
     pdf: "compile-pdf",
     sync: "collaboration",
+    council: "council",
     ai: "ai",
   }
   const sectionDocsUrl = docsUrl(docsPageFor[section])
@@ -618,6 +628,14 @@ export default function SettingsModal({
                   />
                 </label>
               </>
+            )}
+
+            {section === "council" && council && (
+              <CouncilSetup
+                council={council}
+                vaultPath={vaultPath}
+                folderSuggestions={councilFolderSuggestions}
+              />
             )}
 
             {section === "sync" && (

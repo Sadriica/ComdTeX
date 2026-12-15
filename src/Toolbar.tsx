@@ -13,6 +13,7 @@ import {
   Folder,
   LayoutGrid,
   Pencil,
+  Link2,
   Sigma,
   Sparkles,
   Timer,
@@ -150,6 +151,7 @@ export type PanelMode =
   | "focusTimer"
   | "ai"
   | "cloudSync"
+  | "council"
   | "help"
 
 interface ToolbarProps {
@@ -407,6 +409,7 @@ function getDirectButtons(t: T): { mode: PanelMode; icon: ReactNode; label: stri
       label: t.sidebar.ai,
     },
     { mode: "cloudSync", icon: <Icon icon={Cloud} size={14} />, label: t.sidebar.cloudSync },
+    { mode: "council", icon: <Icon icon={Link2} size={14} />, label: t.sidebar.council },
     { mode: "help", icon: <Icon icon={CircleHelp} size={14} />, label: t.sidebar.help },
   ]
 }

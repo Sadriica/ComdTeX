@@ -1208,6 +1208,12 @@ export function buildPaletteCommands(ctx: PaletteCommandsCtx): PaletteCommand[] 
       action: () => openPanel("cloudSync"),
     },
     {
+      id: "panel:council",
+      label: t.councilSync.palette.open,
+      category: "Vista",
+      action: () => openPanel("council"),
+    },
+    {
       id: "panel:help",
       label: t.palette.openPanel(t.sidebar.help),
       category: "Vista",

@@ -204,7 +204,11 @@ export async function syncCouncil(deps: SyncDeps): Promise<CouncilOutcome> {
     detectLocalChanges(state, files)
 
     // ── Push ─────────────────────────────────────────────────────────────
-    await pushLocal(fs, client, state, files, ref, counts)
+    if (await pushLocal(fs, client, state, files, ref, counts)) {
+      // A retried create turned out to exist already: its edit goes now, as an update.
+      files = await scan(fs, scope)
+      await pushLocal(fs, client, state, files, ref, counts)
+    }
     state.lastSyncAt = Date.now()
     await store.save(state)
   } catch (e) {
@@ -248,7 +252,14 @@ function currentFile(files: LocalFile[], link: NoteLink): LocalFile | undefined 
 }
 
 function linkFor(remote: RemoteNote, path: string, baseHash: string): NoteLink {
-  return { id: remote.id, path, title: remote.title, baseHash, revision: remote.revision }
+  return {
+    id: remote.id,
+    path,
+    title: remote.title,
+    baseHash,
+    revision: remote.revision,
+    remotePath: remote.path,
+  }
 }
 
 function recordConflict(state: CouncilState, remote: RemoteNote, path: string): void {
@@ -283,6 +294,20 @@ async function applyRemote(
       if (held.hash === remoteHash(remote))
         state.links[remote.id] = linkFor(remote, held.path, held.hash)
       else recordConflict(state, remote, held.path)
+      return
+    }
+    // Council holds a note at the path of a file here that has no identity yet:
+    // our own create whose answer was lost, or a different document that
+    // happens to share the name. Never write a second file next to it.
+    const wanted = remote.path ? norm(remote.path) : ""
+    const sameName = wanted ? files.find((f) => f.path === wanted && !f.id) : undefined
+    if (sameName) {
+      if (state.pendingCreates[sameName.path]) return // the push settles it by clientRef
+      if (sameName.hash === remoteHash(remote)) {
+        const latest = await fs.read(sameName.path)
+        await fs.write(sameName.path, withSyncKeys(latest, remote.id, remote.revision))
+        state.links[remote.id] = linkFor(remote, sameName.path, sameName.hash)
+      } else recordConflict(state, remote, sameName.path)
       return
     }
     const path = await freePath(fs, landingPath(scope, remote))
@@ -337,7 +362,8 @@ async function pushLocal(
   files: LocalFile[],
   ref: () => string,
   counts: SyncCounts,
-): Promise<void> {
+): Promise<boolean> {
+  let again = false
   interface Item {
     change: PushChange
     file: LocalFile
@@ -380,7 +406,7 @@ async function pushLocal(
     }
     if (!link) continue
     if (state.conflicts.some((c) => c.id === link.id)) continue
-    const moved = link.path !== file.path
+    const moved = link.remotePath !== file.path
     if (file.hash === link.baseHash && !moved) {
       link.title = file.title
       continue
@@ -410,7 +436,18 @@ async function pushLocal(
       const { file } = item
       if (res.status === "conflict") {
         const server = res.server
-        if (res.reason === "PATH_EXISTS") {
+        if (res.reason === "CLIENT_REF_REUSED") {
+          // The create we sent before went through, and the file was edited since.
+          // Take the note it made as this file's identity; the edit goes as an update.
+          delete state.pendingCreates[file.path]
+          again = true
+          const latest = await fs.read(file.path)
+          await fs.write(file.path, withSyncKeys(latest, server.id, server.revision))
+          state.links[server.id] = {
+            ...linkFor(server, file.path, "unsent"),
+            remotePath: server.path,
+          }
+        } else if (res.reason === "PATH_EXISTS") {
           // Another Council note holds this path. Same document: adopt it. Else ask.
           if (remoteHash(server) === file.hash) {
             await adopt(fs, state, file, server)
@@ -445,6 +482,7 @@ async function pushLocal(
       }
     }
   }
+  return again
 }
 
 async function adopt(
@@ -500,6 +538,7 @@ export async function resolveConflict(
       // A file new to Council has no agreed text: "unsent" makes it count as edited.
       baseHash: link?.baseHash ?? "unsent",
       revision: remote.revision,
+      remotePath: remote.path,
     }
   }
   state.conflicts = state.conflicts.filter((c) => c.id !== id)

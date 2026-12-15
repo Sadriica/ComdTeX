@@ -15,6 +15,7 @@ import {
   type StateStore,
   type CouncilState,
   type VaultFs,
+  type Whoami,
   EMPTY_STATE,
 } from "./types"
 
@@ -77,8 +78,11 @@ export class MockCouncil implements CouncilClient {
     this.put({ ...cur, content: "", deleted: true, revision: cur.revision + 1 })
   }
 
-  async check(): Promise<void> {
-    this.gate("check")
+  scopes = ["notes:read", "notes:write"]
+
+  async whoami(): Promise<Whoami> {
+    this.gate("whoami")
+    return { userName: "Ada", tokenName: "ComdTeX on my laptop", scopes: this.scopes }
   }
 
   async pull(cursor: string | null): Promise<PullPage> {
@@ -115,7 +119,21 @@ export class MockCouncil implements CouncilClient {
           (n) => (n as { ref?: string }).ref === c.clientRef,
         )
         if (dup) {
-          out.push({ clientRef: c.clientRef, status: "unchanged", note: strip(dup) })
+          const same =
+            dup.path === c.path &&
+            dup.title === c.title &&
+            dup.content === c.content &&
+            JSON.stringify(dup.tags) === JSON.stringify(c.tags)
+          out.push(
+            same
+              ? { clientRef: c.clientRef, status: "unchanged", note: strip(dup) }
+              : {
+                  clientRef: c.clientRef,
+                  status: "conflict",
+                  reason: "CLIENT_REF_REUSED",
+                  server: strip(dup),
+                },
+          )
           continue
         }
         if (holder) {
@@ -195,6 +213,8 @@ export class MockCouncil implements CouncilClient {
         tags: c.tags,
         content: c.content,
         revision: cur.revision + 1,
+        // A native note pushed with a path becomes a vault note, for good.
+        source: "vault",
       })
       out.push({ clientRef: c.clientRef, status: "applied", note: strip(this.notes.get(c.id)!) })
     }

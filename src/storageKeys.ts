@@ -93,6 +93,12 @@ export const STORAGE_KEYS = {
   // ── templates.ts ─────────────────────────────────────────────────────────
   /** JSON array of user-created custom document templates. Owner: templates.ts */
   CUSTOM_TEMPLATES: "comdtex.customTemplates",
+
+  // ── councilSync/ ─────────────────────────────────────────────────────────
+  /** JSON `{[vaultPath]: CouncilConfig}`: folders, intake folder, address and auto flag per vault. No token. Owner: councilSync/councilStorage.ts */
+  COUNCIL_CONFIG: "comdtex_council_config",
+  /** JSON `{[vaultPath]: CouncilState}`: cursor, links, pending decisions per vault. No token. Owner: councilSync/councilStorage.ts */
+  COUNCIL_STATE: "comdtex_council_state",
 } as const
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]

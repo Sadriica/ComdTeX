@@ -324,6 +324,7 @@ export interface T {
       dailyNotes: string
       pdf: string
       sync: string
+      council: string
     }
   }
 
@@ -717,6 +718,7 @@ export interface T {
   }
 
   sidebar: {
+    council: string
     files: string
     search: string
     outline: string
@@ -2133,6 +2135,97 @@ export interface T {
     >
     details: string
     cancelled: string
+  }
+
+  councilSync: {
+    title: string
+    intro: string
+    privacy: string
+    connectTitle: string
+    tokenLabel: string
+    tokenHint: string
+    tokenPlaceholder: string
+    connect: string
+    checking: string
+    disconnect: string
+    connectedAs: (name: string) => string
+    connected: string
+    keychainYes: string
+    keychainNo: string
+    disconnectHint: string
+    connectedToast: string
+    disconnectedToast: string
+    connectError: {
+      invalid: string
+      unauthorized: string
+      scope: (missing: string) => string
+      offline: string
+      address: string
+      error: (message: string) => string
+    }
+    advanced: string
+    host: string
+    hostHint: string
+    foldersTitle: string
+    foldersHint: string
+    noFolders: string
+    wholeVault: string
+    addFolder: string
+    folderPlaceholder: string
+    useCouncilFolder: string
+    removeFolder: (name: string) => string
+    intakeLabel: string
+    intakeHint: string
+    privateNote: string
+    auto: string
+    autoHint: string
+    syncNow: string
+    syncing: string
+    lastSync: (when: string) => string
+    neverSynced: string
+    attachmentsNote: string
+    exportNote: string
+    badge: { syncing: string; synced: string; attention: string; offline: string; error: string }
+    badgeTitle: string
+    outcome: {
+      level: string
+      synced: (pulled: number, pushed: number) => string
+      attention: (conflicts: number, deletions: number) => string
+      offline: string
+      unauthorized: string
+      scope: string
+      rateLimited: (seconds: number) => string
+      noFolders: string
+      notConnected: string
+      error: (message: string) => string
+    }
+    panel: {
+      title: string
+      notConnected: string
+      openSettings: string
+      noNotes: string
+      decide: string
+      conflictTitle: (name: string) => string
+      conflictBody: string
+      mine: string
+      council: string
+      both: string
+      mineHint: string
+      councilHint: string
+      bothHint: string
+      yourVersion: string
+      councilVersion: string
+      deletionLocal: (name: string) => string
+      deletionRemote: (name: string) => string
+      deleteInCouncil: string
+      keepInCouncil: string
+      deleteFile: string
+      keepFile: string
+      notes: string
+      status: { synced: string; waiting: string; conflict: string; deletion: string; new: string }
+      open: string
+    }
+    palette: { sync: string; open: string }
   }
 
   gitSync: {

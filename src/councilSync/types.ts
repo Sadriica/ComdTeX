@@ -21,6 +21,12 @@ export interface RemoteNote {
   updatedAt: string
 }
 
+export interface Whoami {
+  userName: string
+  tokenName: string
+  scopes: string[]
+}
+
 export interface PullPage {
   changes: RemoteNote[]
   /** Opaque. Store it after the page is applied and send it back; never interpret it. */
@@ -48,14 +54,14 @@ export type PushResult =
   | {
       clientRef: string
       status: "conflict"
-      reason: "REVISION_MISMATCH" | "PATH_EXISTS"
+      reason: "REVISION_MISMATCH" | "PATH_EXISTS" | "CLIENT_REF_REUSED"
       server: RemoteNote
     }
   | { clientRef: string; status: "rejected"; code: string; message: string }
 
 export interface CouncilClient {
-  /** Cheap check that the address and token work (a one-note pull). */
-  check(): Promise<void>
+  /** Who the token belongs to and what it may do (GET /whoami). */
+  whoami(): Promise<Whoami>
   /** Throws `CouncilCursorExpiredError` when the cursor is older than the tombstones kept. */
   pull(cursor: string | null): Promise<PullPage>
   /** Any number of changes; the client splits them into requests of at most 50. */
@@ -122,6 +128,8 @@ export interface NoteLink {
   baseHash: string
   /** The Council revision that content corresponds to. */
   revision: number
+  /** The path Council holds for the note (null for a native one not yet adopted). */
+  remotePath: string | null
 }
 
 /** A deletion waits here until the person confirms it. Nothing is removed before. */

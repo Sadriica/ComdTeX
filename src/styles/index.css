@@ -41,6 +41,7 @@
 @import "./components/pdf.css" layer(components);
 @import "./components/keep.css" layer(components);
 @import "./components/cloud-sync.css" layer(components);
+@import "./components/council.css" layer(components);
 @import "./components/ai.css" layer(components);
 @import "./components/excalidraw.css" layer(components);
 @import "./components/callout-icons.css" layer(components);

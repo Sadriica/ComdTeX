@@ -134,6 +134,9 @@ import Breadcrumb from "./Breadcrumb"
 import TagPanel from "./TagPanel"
 import LabelsPanel from "./LabelsPanel"
 import KeepPanel from "./KeepPanel"
+import CouncilPanel from "./CouncilPanel"
+import { useCouncilSync } from "./councilSync/useCouncilSync"
+import { tauriVaultFs } from "./councilSync/tauriFs"
 import DocumentLabPanel from "./DocumentLabPanel"
 import FrontmatterPanel from "./FrontmatterPanel"
 import StatusBar from "./StatusBar"
@@ -310,6 +313,7 @@ export type SidebarMode =
   | "pdfPreview"
   | "comments"
   | "cloudSync"
+  | "council"
   | "focusTimer"
   | "ai"
 
@@ -1222,6 +1226,19 @@ function AppContent({
       if (vault.vaultPath) vault.refreshTree(vault.vaultPath)
     },
   })
+  const council = useCouncilSync({
+    vaultPath: vault.vaultPath,
+    editSignal: vault.openFile?.content,
+    flushPending: vault.flushPending,
+    onChanged: () => {
+      void vault.reloadCleanTabs()
+      if (vault.vaultPath) vault.refreshTree(vault.vaultPath)
+    },
+  })
+  const councilFolderSuggestions = useMemo(
+    () => vault.tree.filter((n) => n.type === "dir").map((n) => n.name),
+    [vault.tree],
+  )
   const cloudConflicts: ConflictEntry[] = useMemo(
     () =>
       cloudInfo && settings.cloudSyncDetectEnabled
@@ -5850,6 +5867,20 @@ function AppContent({
                     }}
                   />
                 )}
+                {sidebarMode === "council" && (
+                  <CouncilPanel
+                    council={council}
+                    onOpenFile={(rel) => {
+                      const node = findVaultNodeByPath(`${vault.vaultPath ?? ""}/${rel}`)
+                      if (node) handleOpenFileNode(node)
+                    }}
+                    onOpenSettings={() => {
+                      setSettingsSection("council")
+                      setSettingsOpen(true)
+                    }}
+                    readNote={(rel) => tauriVaultFs(vault.vaultPath ?? "").read(rel)}
+                  />
+                )}
                 {sidebarMode === "comments" && (
                   <LazyRegion region="panel">
                     <CommentsPanel
@@ -6052,6 +6083,8 @@ function AppContent({
         fillingGaps={fillingGaps}
         onCloudSyncClick={() => openPanel("cloudSync")}
         gitSync={gitSyncBadge}
+        councilSync={council.badge}
+        onCouncilSyncClick={() => openPanel("council")}
         onGitSyncClick={() => {
           setSettingsSection("sync")
           setSettingsOpen(true)
@@ -6108,6 +6141,8 @@ function AppContent({
           syncPosture={vaultSyncPosture}
           vaultPath={vault.vaultPath}
           runSync={runSync}
+          council={council}
+          councilFolderSuggestions={councilFolderSuggestions}
           onRepoChanged={refreshGitFacts}
           onOpenGit={() => {
             setSettingsOpen(false)

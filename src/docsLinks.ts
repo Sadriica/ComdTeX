@@ -18,6 +18,7 @@ export const DOCS_PAGES = [
   "citations",
   "collaboration",
   "compile-pdf",
+  "council",
   "daily-notes",
   "data",
   "diagrams",

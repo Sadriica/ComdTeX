@@ -12,7 +12,7 @@
 import type { T } from "./i18n"
 
 export type SettingsSectionId =
-  "general" | "editor" | "preview" | "dailyNotes" | "pdf" | "sync" | "ai"
+  "general" | "editor" | "preview" | "dailyNotes" | "pdf" | "sync" | "council" | "ai"
 
 export interface SettingsEntry {
   /** The settings key the row edits; also its `data-setting` anchor. */

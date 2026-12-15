@@ -38,6 +38,8 @@ describe("storageKeys", () => {
       AI_INPUT_DRAFT: "comdtex_ai_input",
       WRITING_STATS: "comdtex_writing_stats",
       PALETTE_PREFS: "comdtex_palette",
+      COUNCIL_CONFIG: "comdtex_council_config",
+      COUNCIL_STATE: "comdtex_council_state",
       WELCOME_SEEDED: "comdtex_welcome_seeded",
       CUSTOM_TEMPLATES: "comdtex.customTemplates",
     })

@@ -336,6 +336,7 @@ export const en: T = {
       dailyNotes: "Daily notes",
       pdf: "PDF compilation",
       sync: "Sync",
+      council: "Council",
     },
   },
 
@@ -767,6 +768,7 @@ export const en: T = {
   },
 
   sidebar: {
+    council: "Council",
     files: "Files",
     search: "Search",
     outline: "Outline",
@@ -2352,6 +2354,140 @@ export const en: T = {
     },
     details: "Details",
     cancelled: "Download cancelled. Nothing was kept.",
+  },
+
+  councilSync: {
+    title: "Council",
+    intro:
+      "Keep the notes in the folders you choose in your Council account. Your vault stays the source of truth: Council shows and edits them through this sync.",
+    privacy:
+      "Nothing leaves this computer until you connect, and only the folders you choose are read.",
+    connectTitle: "Connection",
+    tokenLabel: "Personal access token",
+    tokenHint:
+      "Create one in Council under Settings, Access tokens, with the notes:read and notes:write permissions. Council shows it only once.",
+    tokenPlaceholder: "cn_pat_...",
+    connect: "Connect",
+    checking: "Checking...",
+    disconnect: "Disconnect",
+    connectedAs: (name) => (name ? `Connected to Council as ${name}.` : "Connected to Council."),
+    connected: "Connected to Council.",
+    keychainYes: "The token is kept in your system keychain, never in the vault.",
+    keychainNo:
+      "No system keychain was found. The token is kept in this app's private storage on this computer, never in the vault.",
+    disconnectHint:
+      "Disconnecting removes the token from this computer and forgets the sync position. Your notes stay in the vault and in Council.",
+    connectedToast: "Connected to Council. Choose the folders to sync.",
+    disconnectedToast: "Disconnected from Council. Your notes were not changed.",
+    connectError: {
+      invalid: "That does not look like a Council token. It starts with cn_pat_.",
+      unauthorized:
+        "Council did not accept that token. Check that it was copied whole and has not been revoked.",
+      scope: (missing) =>
+        `The token works but lacks a permission: ${missing}. Create a new one with notes:read and notes:write.`,
+      offline: "Could not reach Council. Check your connection and the address under Advanced.",
+      address: "The address must start with https://.",
+      error: (message) => `Council answered with a problem: ${message}`,
+    },
+    advanced: "Advanced",
+    host: "Council address",
+    hostHint: "Change it only if Council moved to another address. It must start with https://.",
+    foldersTitle: "Folders that sync",
+    foldersHint:
+      "Only notes inside these folders are read or written. Nothing else in the vault is touched.",
+    noFolders: "No folder chosen yet. Nothing syncs until you choose one.",
+    wholeVault: "Whole vault",
+    addFolder: "Add folder",
+    folderPlaceholder: "Folder name, for example Council",
+    useCouncilFolder: "Use a folder called Council",
+    removeFolder: (name) => `Stop syncing ${name}`,
+    intakeLabel: "Notes written in Council arrive in",
+    intakeHint: "A folder inside the ones above. Notes you write in Council land here as files.",
+    privateNote: "To keep one note out of the sync, add council.sync: off to its front matter.",
+    auto: "Sync automatically",
+    autoHint:
+      "When the app opens, when you come back to the window and shortly after you stop typing. It works offline and catches up when Council is reachable.",
+    syncNow: "Sync now",
+    syncing: "Syncing...",
+    lastSync: (when) => `Last sync ${when}.`,
+    neverSynced: "Not synced yet in this session.",
+    attachmentsNote:
+      "Images and files that notes link to are not sent yet, so they may look broken in Council.",
+    exportNote: "Your notes are plain Markdown files in your vault. You can leave at any time.",
+    badge: {
+      syncing: "Council...",
+      synced: "Council",
+      attention: "Council: decide",
+      offline: "Council: offline",
+      error: "Council: stopped",
+    },
+    badgeTitle: "Council sync. Click to open the Council panel.",
+    outcome: {
+      level: "Council is up to date.",
+      synced: (pulled, pushed) =>
+        pulled && pushed
+          ? `Synced: ${pulled} brought from Council, ${pushed} sent.`
+          : pulled
+            ? `Synced: ${pulled} brought from Council.`
+            : `Synced: ${pushed} sent to Council.`,
+      attention: (conflicts, deletions) =>
+        [
+          conflicts
+            ? conflicts === 1
+              ? "1 note changed on both sides"
+              : `${conflicts} notes changed on both sides`
+            : "",
+          deletions
+            ? deletions === 1
+              ? "1 deletion to confirm"
+              : `${deletions} deletions to confirm`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" and ") + ". Nothing was overwritten. Open the Council panel to decide.",
+      offline: "Council is not reachable. Your notes are safe here and will sync when it is.",
+      unauthorized: "Council no longer accepts the token. Connect again in Settings.",
+      scope: "The token lacks a permission. Create one with notes:read and notes:write.",
+      rateLimited: (seconds) =>
+        `Council asked to slow down. Trying again in about ${seconds} seconds.`,
+      noFolders: "Choose a folder to sync first.",
+      notConnected: "Connect to Council first.",
+      error: (message) => `Council sync stopped: ${message}`,
+    },
+    panel: {
+      title: "Council",
+      notConnected: "This vault is not connected to Council.",
+      openSettings: "Open Council settings",
+      noNotes: "No notes in the synced folders yet.",
+      decide: "Needs your decision",
+      conflictTitle: (name) => `${name} changed on both sides`,
+      conflictBody:
+        "You edited this note here and it also changed in Council. Neither version was touched. Choose what to keep.",
+      mine: "Keep mine",
+      council: "Use Council's",
+      both: "Keep both",
+      mineHint: "Your file stays and replaces Council's version.",
+      councilHint: "Your file is replaced by Council's version.",
+      bothHint: "Council's version is saved next to yours as a new note.",
+      yourVersion: "Your file",
+      councilVersion: "In Council",
+      deletionLocal: (name) => `${name} is no longer in your vault`,
+      deletionRemote: (name) => `${name} was deleted in Council`,
+      deleteInCouncil: "Delete in Council",
+      keepInCouncil: "Keep in Council",
+      deleteFile: "Delete the file",
+      keepFile: "Keep the file",
+      notes: "Synced notes",
+      status: {
+        synced: "In sync",
+        waiting: "Waiting to send",
+        conflict: "Needs a decision",
+        deletion: "Deletion to confirm",
+        new: "Not sent yet",
+      },
+      open: "Open",
+    },
+    palette: { sync: "Sync with Council", open: "Open Council panel" },
   },
 
   gitSync: {

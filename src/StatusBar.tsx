@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { useT } from "./i18n"
-import { Circle, Cloud, Icon, RefreshCw, TriangleAlert } from "./icons"
+import { Circle, Cloud, CloudOff, Icon, Link2, RefreshCw, TriangleAlert } from "./icons"
 import { providerLabel, type CloudSyncInfo } from "./cloudSync"
 
 interface StatusBarProps {
@@ -31,6 +31,9 @@ interface StatusBarProps {
   gitSync?: "syncing" | "synced" | "conflict" | "error" | null
   /** Opens the Sync settings. */
   onGitSyncClick?: () => void
+  /** Council sync state, or null when it is not set up. */
+  councilSync?: "syncing" | "synced" | "attention" | "offline" | "error" | null
+  onCouncilSyncClick?: () => void
 }
 
 function wordCount(text: string): number {
@@ -60,6 +63,8 @@ export default function StatusBar({
   fillingGaps = false,
   gitSync = null,
   onGitSyncClick,
+  councilSync = null,
+  onCouncilSyncClick,
 }: StatusBarProps) {
   const t = useT()
   // Memoized so the cursor moving (line/col change every keystroke) doesn't
@@ -126,6 +131,28 @@ export default function StatusBar({
               size={14}
             />
             {t.gitSync.status[gitSync]}
+          </button>
+        )}
+        {councilSync && (
+          <button
+            className="status-item status-council-sync"
+            data-state={councilSync}
+            title={t.councilSync.badgeTitle}
+            onClick={onCouncilSyncClick}
+          >
+            <Icon
+              icon={
+                councilSync === "offline"
+                  ? CloudOff
+                  : councilSync === "attention" || councilSync === "error"
+                    ? TriangleAlert
+                    : councilSync === "syncing"
+                      ? RefreshCw
+                      : Link2
+              }
+              size={14}
+            />
+            {t.councilSync.badge[councilSync]}
           </button>
         )}
         {cloudSync &&

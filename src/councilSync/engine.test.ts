@@ -378,3 +378,36 @@ describe("scope", () => {
     expect(await syncCouncil(deps([]))).toEqual({ kind: "skipped", reason: "no-folders" })
   })
 })
+
+describe("contract v1.1", () => {
+  it("adopts a native note into the vault by sending its path, then it is a vault note", async () => {
+    const native = server.createNative("Idea", "x\n")
+    await syncCouncil(deps(["Council"], "Council/Inbox"))
+    expect(server.notes.get(native.id)).toMatchObject({
+      source: "vault",
+      path: "Council/Inbox/Idea.md",
+    })
+    expect(fs.files.has("Council/Inbox/Idea.md")).toBe(true)
+  })
+
+  it("a create retried after a lost answer and edited meanwhile becomes an update, not a second note", async () => {
+    fs.files.set("Council/a.md", "one\n")
+    const real = server.push.bind(server)
+    server.push = async (c) => {
+      await real(c)
+      server.push = real
+      throw new (await import("./types")).CouncilOfflineError()
+    }
+    await syncCouncil(deps())
+    fs.files.set("Council/a.md", "one edited\n")
+    expect(await syncCouncil(deps())).toMatchObject({ kind: "synced" })
+    expect(server.notes.size).toBe(1)
+    expect([...server.notes.values()][0].content).toBe("one edited\n")
+    expect(await syncCouncil(deps())).toMatchObject({ kind: "synced", pushed: 0 })
+  })
+
+  it("whoami reports scopes", async () => {
+    server.scopes = ["notes:read"]
+    expect((await server.whoami()).scopes).toEqual(["notes:read"])
+  })
+})
