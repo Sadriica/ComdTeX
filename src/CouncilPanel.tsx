@@ -6,6 +6,7 @@ import { renderEmptyMessage } from "./emptyStateMessage"
 import { displayBasename } from "./pathUtils"
 import type { PanelRow } from "./councilSync/engine"
 import type { CouncilController } from "./councilSync/useCouncilSync"
+import { withoutSyncKeys } from "./councilSync/noteFile"
 import type { NoteConflict, PendingDeletion } from "./councilSync/types"
 
 interface CouncilPanelProps {
@@ -130,7 +131,7 @@ function ConflictCard({
   useEffect(() => {
     let cancelled = false
     readNote(conflict.path)
-      .then((text) => !cancelled && setMine(text))
+      .then((text) => !cancelled && setMine(withoutSyncKeys(text)))
       .catch(() => !cancelled && setMine(""))
     return () => {
       cancelled = true
