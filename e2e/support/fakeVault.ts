@@ -300,6 +300,7 @@ export async function installFakeVault(page: Page, options: FakeVaultOptions = {
       }
 
       // Calls are recorded so a spec can assert on them if it wants to.
+      const secrets = new Map<string, string>()
       const calls: string[] = []
       const gitCalls: string[] = []
       w.__FAKE_GIT__ = gitCalls
@@ -318,9 +319,12 @@ export async function installFakeVault(page: Page, options: FakeVaultOptions = {
           case "allow_vault_dir":
             return null
           case "get_secret":
-            return null
+            return secrets.get(String(a.key)) ?? null
           case "set_secret":
+            secrets.set(String(a.key), String(a.value))
+            return null
           case "delete_secret":
+            secrets.delete(String(a.key))
             return null
           case "plugin:fs|read_dir": {
             const dir = norm(p)

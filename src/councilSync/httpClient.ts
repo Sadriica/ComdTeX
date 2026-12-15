@@ -21,6 +21,9 @@ type FetchLike = typeof globalThis.fetch
 
 let tauriFetch: FetchLike | null = null
 export async function netFetch(input: string, init?: RequestInit): Promise<Response> {
+  // Test seam: the browser e2e has no Rust side, so it answers through the page's own fetch.
+  const hook = (globalThis as { __comdtexFetch?: FetchLike }).__comdtexFetch
+  if (hook) return hook(input, init)
   if (!tauriFetch) {
     try {
       tauriFetch = (await import("@tauri-apps/plugin-http")).fetch as FetchLike
