@@ -615,3 +615,27 @@ mod tests {
         assert_eq!(ok("http://localhost:1420/"), cfg!(debug_assertions));
     }
 }
+
+#[cfg(test)]
+mod keychain_tests {
+    use super::*;
+
+    /// Opt-in check against the real OS keychain, run in separate processes to
+    /// prove a secret survives an app restart:
+    /// `COMDTEX_KEYCHAIN_PHASE=set cargo test keychain_phase -- --ignored`, then `=get`, then `=delete`.
+    /// Uses a throwaway key, never a real token.
+    #[test]
+    #[ignore]
+    fn keychain_phase() {
+        let key = "council_token_test_probe".to_string();
+        match std::env::var("COMDTEX_KEYCHAIN_PHASE").as_deref() {
+            Ok("set") => set_secret(key, "probe-value".into()).expect("set"),
+            Ok("get") => assert_eq!(get_secret(key).expect("get"), Some("probe-value".into())),
+            Ok("delete") => {
+                delete_secret(key.clone()).expect("delete");
+                assert_eq!(get_secret(key).expect("get"), None);
+            }
+            _ => panic!("set COMDTEX_KEYCHAIN_PHASE to set, get or delete"),
+        }
+    }
+}
