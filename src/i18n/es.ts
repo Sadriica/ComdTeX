@@ -2440,7 +2440,7 @@ export const es: T = {
     lastSync: (when) => `Última sincronización ${when}.`,
     neverSynced: "Aún no se ha sincronizado en esta sesión.",
     attachmentsNote:
-      "Las imágenes y archivos a los que enlazan las notas todavía no se envían, así que pueden verse rotos en Council.",
+      "Las imágenes y archivos a los que enlazan las notas dentro de estas carpetas también se envían, hasta 5 MB cada uno. Los más grandes se dejan fuera.",
     exportNote: "Tus notas son archivos Markdown normales en tu vault. Puedes irte cuando quieras.",
     badge: {
       syncing: "Council...",
@@ -2517,6 +2517,28 @@ export const es: T = {
       open: "Abrir",
     },
     palette: { sync: "Sincronizar con Council", open: "Abrir el panel de Council" },
+    help: {
+      title: "Sincronización con Council",
+      intro:
+        "Council muestra y edita las notas de las carpetas que elijas. Tu vault es la fuente de verdad y las notas siguen siendo archivos Markdown normales.",
+      connectRow: "Ajustes > Council",
+      connectDesc:
+        "Pega un token de acceso personal (notes:read y notes:write). Se guarda en el llavero del sistema, nunca en el vault.",
+      foldersRow: "Carpetas que se sincronizan",
+      foldersDesc:
+        "Solo se leen o escriben las notas dentro de las carpetas que elijas. Las notas escritas en Council llegan a la carpeta de entrada.",
+      keysRow: "council_id",
+      keysDesc:
+        "Se escribe en el front matter de una nota tras su primer envío. Mantiene la misma nota en Council cuando renombras o mueves el archivo. No lo copies a mano.",
+      conflictRow: "Cambió en ambos lados",
+      conflictDesc:
+        "No se mezcla ni se sobrescribe nada. El panel de Council muestra las dos versiones y conservas la tuya, la de Council o ambas.",
+      deleteRow: "Borrar",
+      deleteDesc:
+        "Un archivo borrado o una nota borrada en Council espera en el panel de Council hasta que lo confirmes. Puedes conservar la nota en cualquiera de los dos lados.",
+      offRow: "council.sync: off",
+      offDesc: "Añádelo al front matter de una nota para dejarla fuera de la sincronización.",
+    },
   },
 
   gitSync: {

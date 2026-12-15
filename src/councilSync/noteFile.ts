@@ -47,7 +47,11 @@ export function buildNote(p: ParsedNote): string {
   return `---${nl}${p.fm.join(nl)}${nl}---${nl}${p.separator ? nl : ""}${p.body}`
 }
 
-const unquote = (v: string) => v.replace(/^(["'])(.*)\1$/, "$2").trim()
+const unquote = (v: string) =>
+  v
+    .trim()
+    .replace(/^(["'])(.*)\1$/, "$2")
+    .trim()
 
 function valueOf(fm: string[], key: string): string | null {
   for (const line of fm) {
@@ -203,4 +207,54 @@ export function slugFileName(title: string): string {
     .slice(0, 80)
     .trim()
   return (s || "Untitled") + ".md"
+}
+
+/** Types Council accepts as attachments, by extension. */
+export const ATTACHMENT_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+  pdf: "application/pdf",
+  txt: "text/plain",
+  csv: "text/csv",
+  json: "application/json",
+}
+
+export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+
+/**
+ * Relative files a note points at (`![](img/a.png)`, `[paper](papers/a.pdf)`),
+ * resolved against the note's folder into vault-relative paths. Web links,
+ * anchors, absolute paths and other notes are not attachments.
+ */
+export function attachmentRefs(body: string, notePath: string): string[] {
+  const dir = notePath.includes("/") ? notePath.slice(0, notePath.lastIndexOf("/")) : ""
+  const out = new Set<string>()
+  const re = /!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^)]*["'])?\s*\)/g
+  for (let m = re.exec(body); m; m = re.exec(body)) {
+    let target = m[1]
+    if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("#") || target.startsWith("/"))
+      continue
+    target = target.split("#")[0].split("?")[0]
+    try {
+      target = decodeURIComponent(target)
+    } catch {
+      // keep it as written
+    }
+    const ext = target.slice(target.lastIndexOf(".") + 1).toLowerCase()
+    if (!(ext in ATTACHMENT_TYPES)) continue
+    const parts = (dir ? dir.split("/") : []).concat(target.split("/"))
+    const stack: string[] = []
+    for (const p of parts) {
+      if (p === "" || p === ".") continue
+      if (p === "..") {
+        if (!stack.pop()) stack.push("..") // escapes the vault: caught by the scope check
+      } else stack.push(p)
+    }
+    out.add(stack.join("/"))
+  }
+  return [...out]
 }

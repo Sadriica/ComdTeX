@@ -7,6 +7,9 @@ import {
   CouncilAuthError,
   CouncilCursorExpiredError,
   CouncilOfflineError,
+  CouncilRejectedError,
+  type AttachmentInfo,
+  type AttachmentPage,
   type CouncilClient,
   type PullPage,
   type PushChange,
@@ -79,6 +82,47 @@ export class MockCouncil implements CouncilClient {
   }
 
   scopes = ["notes:read", "notes:write"]
+  attachments = new Map<string, { info: AttachmentInfo; bytes: Uint8Array; seq: number }>()
+  /** Refuse uploads over this many bytes, like the per-file limit. */
+  maxAttachmentBytes = 5 * 1024 * 1024
+
+  async putAttachment(path: string, bytes: Uint8Array, mimeType: string, sha256: string) {
+    this.gate(`put ${path}`)
+    if (bytes.length > this.maxAttachmentBytes)
+      throw new CouncilRejectedError("ATTACHMENT_TOO_LARGE", "too large")
+    const cur = this.attachments.get(path)
+    if (cur && cur.info.sha256 === sha256 && !cur.info.deleted) return
+    this.attachments.set(path, {
+      bytes,
+      seq: ++this.seq,
+      info: {
+        id: `att-${path}`,
+        path,
+        sha256,
+        size: bytes.length,
+        mimeType,
+        deleted: false,
+        updatedAt: "2026-12-15T09:00:00.000Z",
+      },
+    })
+  }
+
+  async attachmentChanges(cursor: string | null): Promise<AttachmentPage> {
+    this.gate(`attachments ${cursor ?? "snapshot"}`)
+    const after = cursor === null ? 0 : Number(cursor)
+    const all = [...this.attachments.values()]
+      .filter((a) => a.seq > after)
+      .sort((a, b) => a.seq - b.seq)
+    const last = all.length ? all[all.length - 1].seq : after
+    return { changes: all.map((a) => a.info), nextCursor: String(last), hasMore: false }
+  }
+
+  async getAttachment(id: string): Promise<Uint8Array> {
+    this.gate(`get ${id}`)
+    const a = [...this.attachments.values()].find((x) => x.info.id === id)
+    if (!a) throw new CouncilRejectedError("NOTE_NOT_FOUND", "no such attachment")
+    return a.bytes
+  }
 
   async whoami(): Promise<Whoami> {
     this.gate("whoami")
@@ -225,6 +269,8 @@ export class MockCouncil implements CouncilClient {
 /** A vault in memory. `list` returns `.md` files only, like the real one. */
 export class MemoryFs implements VaultFs {
   files = new Map<string, string>()
+  bins = new Map<string, Uint8Array>()
+  private clock = 0
   /** Every path written or removed, for "never outside the folders" checks. */
   touched: string[] = []
   constructor(initial: Record<string, string> = {}) {
@@ -254,7 +300,22 @@ export class MemoryFs implements VaultFs {
     this.files.set(to, v)
   }
   async exists(path: string) {
-    return this.files.has(path)
+    return this.files.has(path) || this.bins.has(path)
+  }
+  async stat(path: string) {
+    const bin = this.bins.get(path)
+    if (bin) return { size: bin.length, mtimeMs: 1 }
+    const text = this.files.get(path)
+    return text === undefined ? null : { size: text.length, mtimeMs: ++this.clock }
+  }
+  async readBytes(path: string) {
+    const v = this.bins.get(path)
+    if (!v) throw new Error(`ENOENT ${path}`)
+    return v
+  }
+  async writeBytes(path: string, bytes: Uint8Array) {
+    this.touched.push(path)
+    this.bins.set(path, bytes)
   }
 }
 

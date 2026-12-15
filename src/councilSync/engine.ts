@@ -16,6 +16,9 @@
 // moving a file inside the chosen folders keeps the same Council note.
 
 import {
+  ATTACHMENT_TYPES,
+  MAX_ATTACHMENT_BYTES,
+  attachmentRefs,
   applyRemote as fileFromRemote,
   fileStem,
   parseNote,
@@ -30,6 +33,7 @@ import {
   CouncilAuthError,
   CouncilCursorExpiredError,
   CouncilOfflineError,
+  CouncilRejectedError,
   CouncilRateLimitError,
   CouncilScopeError,
   EMPTY_STATE,
@@ -85,6 +89,9 @@ function guarded(fs: VaultFs, scope: SyncScope): VaultFs {
     remove: (p) => fs.remove(check(p)),
     rename: (a, b) => fs.rename(check(a), check(b)),
     exists: (p) => fs.exists(check(p)),
+    stat: (p) => fs.stat(check(p)),
+    readBytes: (p) => fs.readBytes(check(p)),
+    writeBytes: (p, b) => fs.writeBytes(check(p), b),
   }
 }
 
@@ -160,7 +167,7 @@ export async function syncCouncil(deps: SyncDeps): Promise<CouncilOutcome> {
   const fs = guarded(deps.fs, scope)
   const ref = deps.randomRef ?? randomUuid
   const state = await loadState(store)
-  const counts: SyncCounts = { pulled: 0, pushed: 0, renamed: 0 }
+  const counts: SyncCounts = { pulled: 0, pushed: 0, renamed: 0, files: 0, skippedFiles: 0 }
 
   try {
     let files = await scan(fs, scope)
@@ -202,8 +209,11 @@ export async function syncCouncil(deps: SyncDeps): Promise<CouncilOutcome> {
     }
     files = await scan(fs, scope)
     detectLocalChanges(state, files)
+    await pullAttachments(fs, scope, client, state, counts)
 
     // ── Push ─────────────────────────────────────────────────────────────
+    // Attachments go first: a note must never reach Council before its images.
+    await uploadAttachments(fs, scope, client, state, files, counts)
     if (await pushLocal(fs, client, state, files, ref, counts)) {
       // A retried create turned out to exist already: its edit goes now, as an update.
       files = await scan(fs, scope)
@@ -639,4 +649,103 @@ export async function panelRows(
     if (!files.some((f) => f.id === d.id))
       rows.push({ id: d.id, path: d.path, title: d.title, status: "deletion" })
   return rows
+}
+
+// ── Attachments ──────────────────────────────────────────────────────────
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes as unknown as BufferSource)
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")
+}
+
+const mimeOf = (path: string) =>
+  ATTACHMENT_TYPES[path.slice(path.lastIndexOf(".") + 1).toLowerCase()]
+
+/** Lets one refused file pass (too large, over the quota) but never a network or auth failure. */
+async function tolerate(counts: SyncCounts, work: () => Promise<void>): Promise<void> {
+  try {
+    await work()
+  } catch (e) {
+    if (e instanceof CouncilRejectedError) counts.skippedFiles++
+    else throw e
+  }
+}
+
+/** Send the files the notes in the folders point at, when Council does not have them yet. */
+async function uploadAttachments(
+  fs: VaultFs,
+  scope: SyncScope,
+  client: CouncilClient,
+  state: CouncilState,
+  files: LocalFile[],
+  counts: SyncCounts,
+): Promise<void> {
+  const wanted = new Set<string>()
+  for (const f of files) for (const ref of attachmentRefs(f.content, f.path)) wanted.add(ref)
+  for (const path of [...wanted].sort()) {
+    if (!inScope(scope, path) || !(await fs.exists(path))) continue
+    const info = await fs.stat(path)
+    if (!info) continue
+    if (info.size > MAX_ATTACHMENT_BYTES) {
+      counts.skippedFiles++
+      continue
+    }
+    const sig = `${info.size}:${info.mtimeMs}`
+    const known = state.attachments[path]
+    if (known && known.sig === sig) continue
+    const bytes = await fs.readBytes(path)
+    const sha = await sha256Hex(bytes)
+    if (known && known.sha256 === sha) {
+      known.sig = sig
+      continue
+    }
+    await tolerate(counts, async () => {
+      await client.putAttachment(path, bytes, mimeOf(path), sha)
+      state.attachments[path] = { sha256: sha, sig }
+      counts.files++
+    })
+  }
+}
+
+/**
+ * Bring files Council holds that this vault lacks, inside the chosen folders
+ * only. A file that already exists here is never replaced (the vault wins), and
+ * an attachment deleted in Council never deletes a file.
+ */
+async function pullAttachments(
+  fs: VaultFs,
+  scope: SyncScope,
+  client: CouncilClient,
+  state: CouncilState,
+  counts: SyncCounts,
+): Promise<void> {
+  let cursor = state.attachmentCursor
+  for (;;) {
+    const page = await client.attachmentChanges(cursor)
+    for (const a of page.changes) {
+      const path = norm(a.path)
+      if (a.deleted || !inScope(scope, path) || state.attachments[path]) continue
+      if (!(path.slice(path.lastIndexOf(".") + 1).toLowerCase() in ATTACHMENT_TYPES)) continue
+      if (await fs.exists(path)) continue
+      if (a.size > MAX_ATTACHMENT_BYTES) {
+        counts.skippedFiles++
+        continue
+      }
+      await tolerate(counts, async () => {
+        const bytes = await client.getAttachment(a.id)
+        if ((await sha256Hex(bytes)) !== a.sha256)
+          throw new CouncilRejectedError("CHECKSUM", "download did not match")
+        await fs.writeBytes(path, bytes)
+        const info = await fs.stat(path)
+        state.attachments[path] = {
+          sha256: a.sha256,
+          sig: info ? `${info.size}:${info.mtimeMs}` : "",
+        }
+        counts.files++
+      })
+    }
+    cursor = page.nextCursor
+    state.attachmentCursor = cursor
+    if (!page.hasMore) break
+  }
 }

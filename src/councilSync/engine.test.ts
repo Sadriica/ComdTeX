@@ -411,3 +411,61 @@ describe("contract v1.1", () => {
     expect((await server.whoami()).scopes).toEqual(["notes:read"])
   })
 })
+
+describe("attachments", () => {
+  const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3])
+
+  it("sends the images a note points at, before the note, and only once", async () => {
+    fs.files.set("Council/a.md", "# A\n\n![fig](img/fig.png)\n")
+    fs.bins.set("Council/img/fig.png", png)
+    const order: string[] = []
+    const realPut = server.putAttachment.bind(server)
+    const realPush = server.push.bind(server)
+    server.putAttachment = async (...a) => {
+      order.push("attachment")
+      return realPut(...a)
+    }
+    server.push = async (c) => {
+      order.push("notes")
+      return realPush(c)
+    }
+    expect(await syncCouncil(deps())).toMatchObject({ kind: "synced", files: 1 })
+    expect(order).toEqual(["attachment", "notes"])
+    expect(server.attachments.get("Council/img/fig.png")!.info.mimeType).toBe("image/png")
+    // unchanged file: not sent again
+    expect(await syncCouncil(deps())).toMatchObject({ files: 0 })
+    expect([...server.calls].filter((c) => c.startsWith("put ")).length).toBe(1)
+  })
+
+  it("leaves out files that are too large and says so, while the note still syncs", async () => {
+    server.maxAttachmentBytes = 3
+    fs.files.set("Council/a.md", "![x](big.png)\n")
+    fs.bins.set("Council/big.png", png)
+    const out = await syncCouncil(deps())
+    expect(out).toMatchObject({ kind: "synced", pushed: 1, skippedFiles: 1, files: 0 })
+  })
+
+  it("never uploads a file outside the chosen folders, even if a note points at it", async () => {
+    fs.files.set("Council/a.md", "![x](../Elsewhere/secret.png)\n")
+    fs.bins.set("Elsewhere/secret.png", png)
+    await syncCouncil(deps())
+    expect(server.attachments.size).toBe(0)
+  })
+
+  it("brings files from Council into the folders, without replacing what is here", async () => {
+    await server.putAttachment("Council/img/new.png", png, "image/png", await shaOf(png))
+    await server.putAttachment("Council/img/mine.png", png, "image/png", await shaOf(png))
+    await server.putAttachment("Elsewhere/out.png", png, "image/png", await shaOf(png))
+    fs.bins.set("Council/img/mine.png", new Uint8Array([9]))
+    const out = await syncCouncil(deps())
+    expect(out).toMatchObject({ files: 1 })
+    expect(fs.bins.get("Council/img/new.png")).toEqual(png)
+    expect(fs.bins.get("Council/img/mine.png")).toEqual(new Uint8Array([9]))
+    expect(fs.bins.has("Elsewhere/out.png")).toBe(false)
+  })
+})
+
+async function shaOf(bytes: Uint8Array): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", bytes as unknown as BufferSource)
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("")
+}

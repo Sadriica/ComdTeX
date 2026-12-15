@@ -27,6 +27,22 @@ export interface Whoami {
   scopes: string[]
 }
 
+export interface AttachmentInfo {
+  id: string
+  path: string
+  sha256: string
+  size: number
+  mimeType: string
+  deleted: boolean
+  updatedAt: string
+}
+
+export interface AttachmentPage {
+  changes: AttachmentInfo[]
+  nextCursor: string
+  hasMore: boolean
+}
+
 export interface PullPage {
   changes: RemoteNote[]
   /** Opaque. Store it after the page is applied and send it back; never interpret it. */
@@ -66,6 +82,10 @@ export interface CouncilClient {
   pull(cursor: string | null): Promise<PullPage>
   /** Any number of changes; the client splits them into requests of at most 50. */
   push(changes: PushChange[]): Promise<PushResult[]>
+  /** Idempotent: the same bytes under the same path change nothing. */
+  putAttachment(path: string, bytes: Uint8Array, mimeType: string, sha256: string): Promise<void>
+  attachmentChanges(cursor: string | null): Promise<AttachmentPage>
+  getAttachment(id: string): Promise<Uint8Array>
 }
 
 /** The token is wrong, expired or revoked. The person must reconnect. */
@@ -100,6 +120,17 @@ export class CouncilRateLimitError extends Error {
   }
 }
 
+/** Council refused this one request (a limit, a type): the rest of the sync can go on. */
+export class CouncilRejectedError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+  ) {
+    super(`${message} (${code})`)
+    this.name = "CouncilRejectedError"
+  }
+}
+
 /** The pull cursor is too old. Start again without one and compare ids. */
 export class CouncilCursorExpiredError extends Error {
   constructor() {
@@ -118,6 +149,10 @@ export interface VaultFs {
   remove(path: string): Promise<void>
   rename(from: string, to: string): Promise<void>
   exists(path: string): Promise<boolean>
+  /** Size and modification time, or null when the file is not there. */
+  stat(path: string): Promise<{ size: number; mtimeMs: number } | null>
+  readBytes(path: string): Promise<Uint8Array>
+  writeBytes(path: string, bytes: Uint8Array): Promise<void>
 }
 
 export interface NoteLink {
@@ -161,6 +196,9 @@ export interface CouncilState {
   ignoredIds: string[]
   /** Paths the person chose to stop syncing (their note was deleted in Council). */
   ignoredPaths: string[]
+  /** Attachments already agreed with Council: path to content hash and a cheap file signature. */
+  attachments: Record<string, { sha256: string; sig: string }>
+  attachmentCursor: string | null
   lastSyncAt: number | null
 }
 
@@ -173,6 +211,8 @@ export const EMPTY_STATE: CouncilState = {
   pendingCreates: {},
   ignoredIds: [],
   ignoredPaths: [],
+  attachments: {},
+  attachmentCursor: null,
   lastSyncAt: null,
 }
 
@@ -185,6 +225,10 @@ export interface SyncCounts {
   pulled: number
   pushed: number
   renamed: number
+  /** Attachments sent or brought. */
+  files: number
+  /** Attachments left out (too large, unsupported type, over the quota). */
+  skippedFiles: number
 }
 
 export type CouncilOutcome =

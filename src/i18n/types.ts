@@ -2226,6 +2226,22 @@ export interface T {
       open: string
     }
     palette: { sync: string; open: string }
+    help: {
+      title: string
+      intro: string
+      connectRow: string
+      connectDesc: string
+      foldersRow: string
+      foldersDesc: string
+      keysRow: string
+      keysDesc: string
+      conflictRow: string
+      conflictDesc: string
+      deleteRow: string
+      deleteDesc: string
+      offRow: string
+      offDesc: string
+    }
   }
 
   gitSync: {

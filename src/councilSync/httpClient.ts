@@ -7,8 +7,10 @@ import {
   CouncilAuthError,
   CouncilCursorExpiredError,
   CouncilOfflineError,
+  CouncilRejectedError,
   CouncilRateLimitError,
   CouncilScopeError,
+  type AttachmentInfo,
   type CouncilClient,
   type PullPage,
   type PushChange,
@@ -68,21 +70,36 @@ export function createHttpClient(opts: HttpClientOptions): CouncilClient {
   const doFetch = opts.fetchImpl ?? netFetch
   const base = `${origin}/api/sync`
 
-  async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  async function request(
+    path: string,
+    init: RequestInit = {},
+    extraHeaders: Record<string, string> = {},
+  ): Promise<Response> {
     let res: Response
     try {
       res = await doFetch(base + path, {
         ...init,
         headers: {
           Accept: "application/json",
-          ...(init.body ? { "Content-Type": "application/json; charset=utf-8" } : {}),
+          ...(init.body && typeof init.body === "string"
+            ? { "Content-Type": "application/json; charset=utf-8" }
+            : {}),
+          ...extraHeaders,
           Authorization: `Bearer ${opts.token}`,
         },
       })
     } catch (e) {
       throw new CouncilOfflineError(e instanceof Error ? e.message : String(e))
     }
-    if (res.ok) return (await res.json()) as T
+    if (res.ok) return res
+    return fail(res)
+  }
+
+  async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+    return (await (await request(path, init)).json()) as T
+  }
+
+  async function fail(res: Response): Promise<never> {
     let body: ErrorBody = {}
     try {
       body = (await res.json()) as ErrorBody
@@ -101,10 +118,32 @@ export function createHttpClient(opts: HttpClientOptions): CouncilClient {
     // A gateway that is down or restarting is "not reachable", not a bug in the note.
     if (res.status === 502 || res.status === 503 || res.status === 504)
       throw new CouncilOfflineError(message)
-    throw new Error(`${message} (${code || res.status})`)
+    throw new CouncilRejectedError(code || String(res.status), message)
   }
 
   return {
+    async putAttachment(path, bytes, mimeType, sha256) {
+      await request(
+        `/attachments?path=${encodeURIComponent(path)}`,
+        {
+          method: "PUT",
+          body: bytes as unknown as BodyInit,
+        },
+        { "Content-Type": mimeType, "X-Content-SHA256": sha256 },
+      )
+    },
+    async attachmentChanges(cursor) {
+      const q = new URLSearchParams({ limit: String(PAGE) })
+      if (cursor) q.set("cursor", cursor)
+      const r = await call<{ changes: AttachmentInfo[]; nextCursor: string; hasMore: boolean }>(
+        `/attachments/changes?${q}`,
+      )
+      return { changes: r.changes, nextCursor: r.nextCursor, hasMore: r.hasMore }
+    },
+    async getAttachment(id) {
+      const res = await request(`/attachments/${encodeURIComponent(id)}`, {}, { Accept: "*/*" })
+      return new Uint8Array(await res.arrayBuffer())
+    },
     async whoami(): Promise<Whoami> {
       const r = await call<{
         user?: { name?: string }

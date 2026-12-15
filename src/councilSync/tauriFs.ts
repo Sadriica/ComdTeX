@@ -2,9 +2,19 @@
 // vault-relative with `/`; this joins it to the vault root. Writes are atomic
 // (temp file + rename), like every other write in the app.
 
-import { exists, mkdir, readDir, readTextFile, remove, rename } from "@tauri-apps/plugin-fs"
-import { writeTextFileAtomic, TEMP_FILE_RE } from "../atomicWrite"
-import { pathDirname, pathJoin } from "../pathUtils"
+import {
+  exists,
+  mkdir,
+  readDir,
+  readFile,
+  readTextFile,
+  remove,
+  rename,
+  stat,
+  writeFile,
+} from "@tauri-apps/plugin-fs"
+import { writeTextFileAtomic, TEMP_FILE_RE, tempFileNameFor } from "../atomicWrite"
+import { pathBasename, pathDirname, pathJoin } from "../pathUtils"
 import type { VaultFs } from "./types"
 
 const MAX_DEPTH = 24
@@ -50,6 +60,29 @@ export function tauriVaultFs(root: string): VaultFs {
     },
     async exists(path) {
       return exists(await abs(path))
+    },
+    async stat(path) {
+      try {
+        const s = await stat(await abs(path))
+        return { size: s.size, mtimeMs: s.mtime ? s.mtime.getTime() : 0 }
+      } catch {
+        return null
+      }
+    },
+    async readBytes(path) {
+      return readFile(await abs(path))
+    },
+    async writeBytes(path, bytes) {
+      const full = await abs(path)
+      await mkdir(pathDirname(full), { recursive: true })
+      const tmp = await pathJoin(pathDirname(full), tempFileNameFor(pathBasename(full)))
+      await writeFile(tmp, bytes)
+      try {
+        await rename(tmp, full)
+      } catch (e) {
+        await remove(tmp).catch(() => {})
+        throw e
+      }
     },
   }
 }

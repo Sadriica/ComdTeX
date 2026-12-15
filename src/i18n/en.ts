@@ -2412,7 +2412,7 @@ export const en: T = {
     lastSync: (when) => `Last sync ${when}.`,
     neverSynced: "Not synced yet in this session.",
     attachmentsNote:
-      "Images and files that notes link to are not sent yet, so they may look broken in Council.",
+      "Images and files that notes link to inside these folders are sent too, up to 5 MB each. Larger ones are left out.",
     exportNote: "Your notes are plain Markdown files in your vault. You can leave at any time.",
     badge: {
       syncing: "Council...",
@@ -2488,6 +2488,28 @@ export const en: T = {
       open: "Open",
     },
     palette: { sync: "Sync with Council", open: "Open Council panel" },
+    help: {
+      title: "Council sync",
+      intro:
+        "Council shows and edits the notes of the folders you choose. Your vault is the source of truth, and the notes stay plain Markdown files.",
+      connectRow: "Settings > Council",
+      connectDesc:
+        "Paste a personal access token (notes:read and notes:write). It is stored in your system keychain, never in the vault.",
+      foldersRow: "Folders that sync",
+      foldersDesc:
+        "Only notes inside the folders you choose are read or written. Notes written in Council arrive in the inbox folder.",
+      keysRow: "council_id",
+      keysDesc:
+        "Written in a note's front matter after its first send. It keeps the note the same in Council when you rename or move the file. Do not copy it by hand.",
+      conflictRow: "Changed on both sides",
+      conflictDesc:
+        "Nothing is merged or overwritten. The Council panel shows both versions and you keep yours, Council's, or both.",
+      deleteRow: "Deleting",
+      deleteDesc:
+        "A deleted file or a note deleted in Council waits in the Council panel until you confirm. You can keep the note on either side.",
+      offRow: "council.sync: off",
+      offDesc: "Add it to a note's front matter to keep that note out of the sync.",
+    },
   },
 
   gitSync: {
