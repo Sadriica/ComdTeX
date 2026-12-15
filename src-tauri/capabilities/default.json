@@ -12,6 +12,7 @@
     "allow-set-secret",
     "allow-get-secret",
     "allow-delete-secret",
+    "allow-secret-backend",
     "allow-list-system-fonts",
     "allow-update-install-kind",
     "opener:default",

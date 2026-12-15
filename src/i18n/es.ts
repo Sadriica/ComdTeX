@@ -2400,7 +2400,7 @@ export const es: T = {
     connected: "Conectado a Council.",
     keychainYes: "El token se guarda en el llavero del sistema, nunca en el vault.",
     keychainNo:
-      "No se encontró un llavero del sistema. El token se guarda en el almacenamiento privado de esta app en este equipo, nunca en el vault.",
+      "No se encontró un llavero del sistema. El token se guarda en un archivo de la carpeta de datos de esta app que solo tu usuario puede leer. Es menos seguro que un llavero del sistema, porque otros programas que ejecutes pueden leerlo. Nunca está en el vault.",
     disconnectHint:
       "Al desconectar se borra el token de este equipo y se olvida la posición de la sincronización. Tus notas siguen en el vault y en Council.",
     connectedToast: "Conectado a Council. Elige las carpetas que se sincronizan.",

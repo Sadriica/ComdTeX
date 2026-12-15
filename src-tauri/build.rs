@@ -12,6 +12,7 @@ fn main() {
             "set_secret",
             "get_secret",
             "delete_secret",
+            "secret_backend",
             "list_system_fonts",
             "update_install_kind",
         ]));

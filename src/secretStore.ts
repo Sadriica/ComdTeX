@@ -38,10 +38,9 @@ function fallbackKey(key: string): string {
 /** Best-effort check for whether the OS keychain backend is reachable. */
 export async function isKeychainAvailable(): Promise<boolean> {
   try {
-    // A harmless read of a very unlikely-to-exist key: succeeds (Some/None)
-    // if the backend works, throws if there's no Secret Service / backend.
-    await invoke("get_secret", { key: "__comdtex_keychain_probe__" })
-    return true
+    // Rust answers "keychain" when the OS keychain works and "file" when it
+    // fell back to the owner-only secrets file (see `secret_file` in lib.rs).
+    return (await invoke<string>("secret_backend")) === "keychain"
   } catch {
     return false
   }

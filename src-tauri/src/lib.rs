@@ -272,34 +272,154 @@ fn discard_clone(temp: String) -> Result<(), String> {
 /// on macOS, Credential Manager on Windows) via the `keyring` crate.
 const SECRET_SERVICE: &str = "comdtex";
 
-#[tauri::command]
-fn set_secret(key: String, value: String) -> Result<(), String> {
-    let entry = keyring::Entry::new(SECRET_SERVICE, &key)
-        .map_err(|e| format!("failed to create keyring entry: {e}"))?;
-    entry
-        .set_password(&value)
-        .map_err(|e| format!("failed to write secret to keychain: {e}"))
+/// Where secrets go when the OS keychain cannot be reached (a Linux desktop
+/// with no Secret Service). A plain file in the app's data folder, readable
+/// only by its owner: the folder is 0700 and the file 0600, both re-checked
+/// (and tightened) on every read. This is less protected than a keychain: any
+/// program running as the same user can read it. It is not encrypted, because
+/// a key stored beside the file would add no real protection.
+mod secret_file {
+    use std::collections::BTreeMap;
+    use std::path::{Path, PathBuf};
+
+    const FILE_NAME: &str = "secrets.json";
+
+    fn path(dir: &Path) -> PathBuf {
+        dir.join(FILE_NAME)
+    }
+
+    #[cfg(unix)]
+    fn set_mode(p: &Path, mode: u32) -> Result<(), String> {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(p, std::fs::Permissions::from_mode(mode))
+            .map_err(|e| format!("failed to restrict {}: {e}", p.display()))
+    }
+
+    #[cfg(not(unix))]
+    fn set_mode(_p: &Path, _mode: u32) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Creates the folder as 0700 and tightens it (and the file) if they were wider.
+    fn secure(dir: &Path) -> Result<(), String> {
+        std::fs::create_dir_all(dir).map_err(|e| format!("failed to create {}: {e}", dir.display()))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(dir).map_err(|e| e.to_string())?.permissions().mode() & 0o777;
+            if mode != 0o700 {
+                set_mode(dir, 0o700)?;
+            }
+            let file = path(dir);
+            if file.exists() {
+                let m = std::fs::metadata(&file).map_err(|e| e.to_string())?.permissions().mode() & 0o777;
+                if m != 0o600 {
+                    set_mode(&file, 0o600)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn load(dir: &Path) -> Result<BTreeMap<String, String>, String> {
+        secure(dir)?;
+        match std::fs::read_to_string(path(dir)) {
+            Ok(text) => serde_json::from_str(&text).map_err(|e| format!("secrets file is damaged: {e}")),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
+            Err(e) => Err(format!("failed to read secrets file: {e}")),
+        }
+    }
+
+    fn store(dir: &Path, map: &BTreeMap<String, String>) -> Result<(), String> {
+        use std::io::Write;
+        secure(dir)?;
+        let tmp = dir.join(format!("{FILE_NAME}.tmp"));
+        let mut opts = std::fs::OpenOptions::new();
+        opts.write(true).create(true).truncate(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut f = opts.open(&tmp).map_err(|e| format!("failed to write secrets file: {e}"))?;
+        f.write_all(serde_json::to_string(map).map_err(|e| e.to_string())?.as_bytes())
+            .map_err(|e| e.to_string())?;
+        f.sync_all().map_err(|e| e.to_string())?;
+        set_mode(&tmp, 0o600)?;
+        std::fs::rename(&tmp, path(dir)).map_err(|e| format!("failed to save secrets file: {e}"))
+    }
+
+    pub fn read(dir: &Path, key: &str) -> Result<Option<String>, String> {
+        Ok(load(dir)?.get(key).cloned())
+    }
+
+    pub fn write(dir: &Path, key: &str, value: &str) -> Result<(), String> {
+        let mut map = load(dir)?;
+        map.insert(key.to_string(), value.to_string());
+        store(dir, &map)
+    }
+
+    pub fn remove(dir: &Path, key: &str) -> Result<(), String> {
+        if !path(dir).exists() {
+            return Ok(());
+        }
+        let mut map = load(dir)?;
+        if map.remove(key).is_some() {
+            store(dir, &map)?;
+        }
+        Ok(())
+    }
+}
+
+fn secret_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    app.path().app_data_dir().map_err(|e| format!("no app data folder: {e}"))
 }
 
 #[tauri::command]
-fn get_secret(key: String) -> Result<Option<String>, String> {
-    let entry = keyring::Entry::new(SECRET_SERVICE, &key)
-        .map_err(|e| format!("failed to create keyring entry: {e}"))?;
-    match entry.get_password() {
-        Ok(password) => Ok(Some(password)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(format!("failed to read secret from keychain: {e}")),
+fn set_secret(app: tauri::AppHandle, key: String, value: String) -> Result<(), String> {
+    let dir = secret_dir(&app)?;
+    let keychain = keyring::Entry::new(SECRET_SERVICE, &key)
+        .map_err(|e| e.to_string())
+        .and_then(|entry| entry.set_password(&value).map_err(|e| e.to_string()));
+    match keychain {
+        // The keychain has it now: drop any older, less protected copy.
+        Ok(()) => secret_file::remove(&dir, &key),
+        Err(_) => secret_file::write(&dir, &key, &value),
     }
 }
 
 #[tauri::command]
-fn delete_secret(key: String) -> Result<(), String> {
-    let entry = keyring::Entry::new(SECRET_SERVICE, &key)
-        .map_err(|e| format!("failed to create keyring entry: {e}"))?;
-    match entry.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("failed to delete secret from keychain: {e}")),
+fn get_secret(app: tauri::AppHandle, key: String) -> Result<Option<String>, String> {
+    let dir = secret_dir(&app)?;
+    if let Ok(entry) = keyring::Entry::new(SECRET_SERVICE, &key) {
+        match entry.get_password() {
+            Ok(password) => return Ok(Some(password)),
+            Err(keyring::Error::NoEntry) | Err(_) => {}
+        }
     }
+    secret_file::read(&dir, &key)
+}
+
+#[tauri::command]
+fn delete_secret(app: tauri::AppHandle, key: String) -> Result<(), String> {
+    let dir = secret_dir(&app)?;
+    if let Ok(entry) = keyring::Entry::new(SECRET_SERVICE, &key) {
+        let _ = entry.delete_credential();
+    }
+    secret_file::remove(&dir, &key)
+}
+
+/// "keychain" when the OS keychain answers, "file" when secrets fall back to
+/// the owner-only file. The settings say which one holds a token.
+#[tauri::command]
+fn secret_backend() -> String {
+    let probe = keyring::Entry::new(SECRET_SERVICE, "__comdtex_backend_probe__")
+        .map_err(|e| e.to_string())
+        .and_then(|e| match e.get_password() {
+            Ok(_) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(err) => Err(err.to_string()),
+        });
+    if probe.is_ok() { "keychain".into() } else { "file".into() }
 }
 
 /// One installed font family, as shown in the font pickers.
@@ -445,6 +565,7 @@ pub fn run() {
             finish_clone,
             discard_clone,
             set_secret,
+            secret_backend,
             get_secret,
             delete_secret,
             list_system_fonts,
@@ -617,25 +738,64 @@ mod tests {
 }
 
 #[cfg(test)]
-mod keychain_tests {
-    use super::*;
+mod secret_file_tests {
+    use super::secret_file;
 
-    /// Opt-in check against the real OS keychain, run in separate processes to
-    /// prove a secret survives an app restart:
-    /// `COMDTEX_KEYCHAIN_PHASE=set cargo test keychain_phase -- --ignored`, then `=get`, then `=delete`.
-    /// Uses a throwaway key, never a real token.
+    fn temp_dir(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("comdtex-secret-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    #[cfg(unix)]
+    fn mode(p: &std::path::Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(p).unwrap().permissions().mode() & 0o777
+    }
+
     #[test]
-    #[ignore]
-    fn keychain_phase() {
-        let key = "council_token_test_probe".to_string();
-        match std::env::var("COMDTEX_KEYCHAIN_PHASE").as_deref() {
-            Ok("set") => set_secret(key, "probe-value".into()).expect("set"),
-            Ok("get") => assert_eq!(get_secret(key).expect("get"), Some("probe-value".into())),
-            Ok("delete") => {
-                delete_secret(key.clone()).expect("delete");
-                assert_eq!(get_secret(key).expect("get"), None);
-            }
-            _ => panic!("set COMDTEX_KEYCHAIN_PHASE to set, get or delete"),
-        }
+    fn round_trips_and_removes() {
+        let dir = temp_dir("rt");
+        assert_eq!(secret_file::read(&dir, "k").unwrap(), None);
+        secret_file::write(&dir, "k", "v1").unwrap();
+        secret_file::write(&dir, "other", "v2").unwrap();
+        assert_eq!(secret_file::read(&dir, "k").unwrap(), Some("v1".into()));
+        secret_file::remove(&dir, "k").unwrap();
+        assert_eq!(secret_file::read(&dir, "k").unwrap(), None);
+        assert_eq!(secret_file::read(&dir, "other").unwrap(), Some("v2".into()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn folder_is_0700_and_file_0600() {
+        let dir = temp_dir("modes");
+        secret_file::write(&dir, "k", "v").unwrap();
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&dir.join("secrets.json")), 0o600);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn widened_permissions_are_tightened_on_read() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = temp_dir("tighten");
+        secret_file::write(&dir, "k", "v").unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(dir.join("secrets.json"), std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(secret_file::read(&dir, "k").unwrap(), Some("v".into()));
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&dir.join("secrets.json")), 0o600);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_damaged_file_is_an_error_not_a_silent_reset() {
+        let dir = temp_dir("bad");
+        secret_file::write(&dir, "k", "v").unwrap();
+        std::fs::write(dir.join("secrets.json"), "not json").unwrap();
+        assert!(secret_file::read(&dir, "k").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

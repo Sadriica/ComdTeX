@@ -2374,7 +2374,7 @@ export const en: T = {
     connected: "Connected to Council.",
     keychainYes: "The token is kept in your system keychain, never in the vault.",
     keychainNo:
-      "No system keychain was found. The token is kept in this app's private storage on this computer, never in the vault.",
+      "No system keychain was found. The token is kept in a file in this app's data folder that only your user can read. That is less protected than a system keychain, because other programs you run can read it. It is never in the vault.",
     disconnectHint:
       "Disconnecting removes the token from this computer and forgets the sync position. Your notes stay in the vault and in Council.",
     connectedToast: "Connected to Council. Choose the folders to sync.",

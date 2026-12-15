@@ -318,6 +318,8 @@ export async function installFakeVault(page: Page, options: FakeVaultOptions = {
         switch (cmd) {
           case "allow_vault_dir":
             return null
+          case "secret_backend":
+            return "keychain"
           case "get_secret":
             return secrets.get(String(a.key)) ?? null
           case "set_secret":
