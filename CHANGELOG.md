@@ -5,9 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.39.0] - 2026-12-15
+
 ### Added
 - **Two-way note sync with Council.** **Settings > Council** connects the vault to a Council account with a personal access token (`notes:read` and `notes:write`), kept in the system keychain and never written to the vault. You choose which folders sync (a `Council` folder or the whole vault); only notes inside them are read or written. The vault stays the source of truth: Council shows and edits the notes through the sync, and notes written in Council arrive in an inbox folder (`Council/Inbox` by default). Each note carries `council_id` and `council_revision` in its front matter, so renaming or moving a file keeps the same note in Council; the rest of the front matter is left as written, and `council.sync: off` keeps a note out.
 - **A sync that never half merges.** When a note changed on both sides, both versions are kept and the new **Council panel** shows them side by side: keep yours, use Council's, or keep both. A deleted file, or a note deleted in Council, waits for your confirmation and is never removed on the other side on a guess. The sync works offline and catches up, sends images and files that notes link to (up to 5 MB each), and follows Council's rate limits.
+- **Token storage without a keychain is explicit.** The Council token goes to the system keychain. On a Linux desktop with no Secret Service, secrets now go to an owner-only file in the app data folder (folder `0700`, file `0600`, re-checked on every read) instead of the webview storage, and Settings says plainly that this is less protected than a keychain. The AI provider key follows the same path. The file is not encrypted: a key kept beside it would add no real protection.
 - **Council status in the status bar** (syncing, up to date, a decision waiting, offline, stopped), a **Council** panel listing every synced note with its state, a command palette entry, a Council section in the Help panel and a docs page on the site.
 
 ## [1.38.2] - 2026-12-02
