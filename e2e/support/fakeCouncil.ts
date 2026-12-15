@@ -9,8 +9,8 @@ export const API_HOST = "https://api.witara.site"
 
 const CORS = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "authorization, content-type, accept",
-  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "authorization, content-type, accept, x-content-sha256",
+  "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
 }
 
 export async function installFakeCouncil(page: Page, council: MockCouncil) {
@@ -42,6 +42,20 @@ export async function installFakeCouncil(page: Page, council: MockCouncil) {
       if (url.pathname.endsWith("/notes/changes")) {
         const page = await council.pull(url.searchParams.get("cursor"))
         return json(200, page)
+      }
+      if (url.pathname.endsWith("/attachments/changes")) {
+        return json(200, await council.attachmentChanges(url.searchParams.get("cursor")))
+      }
+      if (url.pathname.endsWith("/attachments") && req.method() === "PUT") {
+        const bytes = new Uint8Array(req.postDataBuffer() ?? [])
+        const h = req.headers()
+        await council.putAttachment(
+          url.searchParams.get("path") ?? "",
+          bytes,
+          h["content-type"] ?? "application/octet-stream",
+          h["x-content-sha256"] ?? "",
+        )
+        return json(201, {})
       }
       if (url.pathname.endsWith("/notes/push")) {
         const body = JSON.parse(req.postData() ?? "{}") as { changes: never[] }

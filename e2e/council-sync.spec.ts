@@ -130,7 +130,10 @@ test("a note edited on both sides is kept apart and the person decides", async (
   await expect(page.getByTestId("council-conflict")).toHaveCount(0)
   const after = await vaultFiles(page)
   expect(after[`${root}/Council/Plan (from Council).md`]).toContain("Changed in Council.")
-  expect(council.notes.get(note.id)!.content).toContain("Changed here.")
+  // The follow-up sync sends the kept version a moment later.
+  await expect
+    .poll(() => council.notes.get(note.id)!.content, { timeout: 10_000 })
+    .toContain("Changed here.")
 })
 
 test("offline keeps working and catches up", async ({ page }) => {
