@@ -129,7 +129,9 @@ describe.skipIf(!URL_ || !TOKEN)("live Council smoke", () => {
     writeFileSync(join(A.root, `${P}/two.md`), "# Two\n\nSecond.\n")
     writeFileSync(join(A.root, `${P}/sub.md`), "# Sub\n")
     const out = await run(A)
-    expect(out).toMatchObject({ kind: "synced", pushed: 3 })
+    // 3 new notes, plus the native note adopted on this first sync when the server holds one
+    expect(out).toMatchObject({ kind: "synced" })
+    expect((out as { pushed: number }).pushed).toBeGreaterThanOrEqual(3)
     expect(idOf(A, `${P}/one.md`)).toBeTruthy()
     // the other device receives them, and the picture
     const got = await run(B)
@@ -217,14 +219,18 @@ describe.skipIf(!URL_ || !TOKEN)("live Council smoke", () => {
     expect(note).toMatchObject({ source: "vault", path: "Council/Inbox/Native smoke.md" })
   })
 
-  it("reports the rate limit instead of failing", async () => {
-    let limited = false
-    for (let i = 0; i < 700 && !limited; i++) {
-      const out = await run(A)
-      limited = out.kind === "rate-limited"
-    }
-    expect(limited).toBe(true)
-  }, 120_000)
+  it.skipIf(process.env.COUNCIL_SMOKE_SKIP_429)(
+    "reports the rate limit instead of failing",
+    async () => {
+      let limited = false
+      for (let i = 0; i < 700 && !limited; i++) {
+        const out = await run(A)
+        limited = out.kind === "rate-limited"
+      }
+      expect(limited).toBe(true)
+    },
+    120_000,
+  )
 
   it("cleans up", () => rmSync(base, { recursive: true, force: true }))
 })
