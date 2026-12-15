@@ -774,6 +774,17 @@ export default function HelpPanel() {
           <Row code={hp.aiInlineRow} desc={hp.aiInlineRowDesc} />
           <Row code={hp.aiGapRow} desc={hp.aiGapRowDesc} />
         </Section>
+
+        {/* ── Council sync ── */}
+        <Section title={t.councilSync.help.title}>
+          <p className="hp-intro">{t.councilSync.help.intro}</p>
+          <Row code={t.councilSync.help.connectRow} desc={t.councilSync.help.connectDesc} />
+          <Row code={t.councilSync.help.foldersRow} desc={t.councilSync.help.foldersDesc} />
+          <Row code={t.councilSync.help.keysRow} desc={t.councilSync.help.keysDesc} />
+          <Row code={t.councilSync.help.conflictRow} desc={t.councilSync.help.conflictDesc} />
+          <Row code={t.councilSync.help.deleteRow} desc={t.councilSync.help.deleteDesc} />
+          <Row code={t.councilSync.help.offRow} desc={t.councilSync.help.offDesc} />
+        </Section>
       </div>
     </HelpQueryContext.Provider>
   )
