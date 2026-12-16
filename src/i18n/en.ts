@@ -2494,7 +2494,7 @@ export const en: T = {
         "Council shows and edits the notes of the folders you choose. Your vault is the source of truth, and the notes stay plain Markdown files.",
       connectRow: "Settings > Council",
       connectDesc:
-        "Paste a personal access token (notes:read and notes:write). It is stored in your system keychain, never in the vault.",
+        "Paste a personal access token (notes:read and notes:write). It is stored in your system keychain, never in the vault. Without a keychain it goes to a file only your user can read, which is less protected.",
       foldersRow: "Folders that sync",
       foldersDesc:
         "Only notes inside the folders you choose are read or written. Notes written in Council arrive in the inbox folder.",

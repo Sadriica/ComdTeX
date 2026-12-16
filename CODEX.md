@@ -1,5 +1,7 @@
 # ComdTeX: Codex Context
 
+> Historical product-direction document. It records the positioning and the documentation standards the project started from, and the verification baseline below is a snapshot from v1.37.0, not current. For the working rules, the module map and the release gates, read `CLAUDE.md`.
+
 ## Product Direction
 
 ComdTeX is a local-first academic writing IDE for Markdown + LaTeX, built with Tauri v2, React, TypeScript, Monaco, and KaTeX.
@@ -242,7 +244,7 @@ npm run test:coverage: 67.3% statements / 61.5% branches / 58.5% functions / 68.
 
 The Rust suite (`cargo test` in `src-tauri`) was not re-run for this baseline; CI runs it.
 
-Before tagging, run the full gate list in the README (Development section). `release.yml` runs a `verify` job (lint, types, tests, clippy, rustfmt) that the build jobs depend on; `ci.yml` also runs `format:check`, `cargo test` and the coverage floor.
+Before tagging, run the full gate list in `CLAUDE.md` (Release workflow, pre-push checklist). `release.yml` runs a `verify` job (lint, types, tests, clippy, rustfmt) that the build jobs depend on; `ci.yml` also runs `format:check`, `cargo test` and the coverage floor.
 
 Expected non-blocking warning:
 

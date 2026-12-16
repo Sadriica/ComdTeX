@@ -308,6 +308,7 @@ All cited entries are collected into a bibliography at the bottom of the preview
 - Callout blocks (`> [!NOTE]`, `> [!WARNING]`, `> [!TIP]`, etc.)
 - Special blocks render as real diagrams in exports too: flowcharts, graphs, plots, commutative diagrams and Excalidraw drawings rasterize into the PDF (and as PNGs beside an exported `.tex`); truth tables export as real tables. Documents with diagrams compile through a local engine (the bundled WASM engine cannot read image files and keeps the code-fence fallback)
 - Auto-numbered special blocks, independent per type: `:::truth` (Truth Table N), `:::graph` (Graph N, Graphviz/DOT), `:::plot` (Plot N), `:::commdiag` (Diagram N, tikz-cd), `:::pseudocode` (Algorithm N), `:::flowchart` (Flowchart N, Mermaid), `:::excalidraw` (a built-in, lazy-loaded freehand drawing editor), `:::seq` (Sequence N: DNA, RNA or protein in numbered groups with GC content, highlighted ranges and motifs; a plain monospace listing with a legend in LaTeX), each accepts an optional `[name]` and is stored verbatim in the file (data-safe round-trip)
+- Tracked changes in plain text (CriticMarkup): `{++addition++}`, `{--deletion--}`, `{~~old~>new~~}`, `{>>comment<<}` and `{==highlight==}`, shown in the preview and handled from the command palette and the editor menu (add, comment, accept or reject one change or all). Exports read the note as if every change were accepted
 - Text formatting: `==highlight==`, coloured highlights (`<mark class="hl-green">…</mark>` and friends), `<u>underline</u>`
 - Live auto table of contents: drop a `[[toc]]` line and it expands into a navigable, always-current heading list
 - Mermaid diagrams
@@ -355,6 +356,8 @@ All cited entries are collected into a bibliography at the bottom of the preview
 - Todo panel (collects `- [ ]` task items across the whole vault; open tabs override disk, and toggling works on closed files)
 - Vault stats panel (file count, word count, link health, equations, citations)
 - Git panel (branch, staged/unstaged changes, commit, push). Git runs with hooks, `core.fsmonitor` and the `ext::` transport disabled, so your own git hooks do not run for commits made from the app
+- Review rounds in the Git panel: **Start review round** records the pending changes as one commit tagged `review-N` (nothing is pushed), and **Compare** shows the open note against that round as read-only tracked changes
+- Automatic sync (Settings > Sync, off by default): brings changes when the vault opens and when you return to the window, sends yours a few minutes after you stop writing and on close, and stops without choosing a version when both copies changed the same lines
 - Guided collaboration in plain language: share a vault with a coauthor, bring/send changes, and resolve "keep mine / use theirs" conflicts without knowing Git; see [docs/collaboration.md](docs/collaboration.md)
 - Navigation history (Alt+Left / Alt+Right)
 - Breadcrumb bar
@@ -368,6 +371,8 @@ All cited entries are collected into a bibliography at the bottom of the preview
 - File tree with context menu (rename, delete, drag-to-move)
 - Vault-wide full-text search and search-and-replace
 - Vault backup (exports as `.zip`)
+- Two-way notes sync with Council (Settings > Council): connect with a personal access token that has `notes:read` and `notes:write`, kept in the system keychain or, without one, in an owner-only file in the app data folder (never in the vault). The vault stays the source of truth and only the folders you choose are read or written. When a note changed on both sides, nothing is merged: the Council panel shows both versions and you keep yours, use Council's, or keep both. Deletions wait for your confirmation. See [docs/council-sync/RELEASE-NOTES-1.39.0.md](docs/council-sync/RELEASE-NOTES-1.39.0.md)
+- Open from Git (File > Open from Git): downloads a repository into a folder you choose and opens it as a vault, with progress and Cancel. It uses your own `git` and never asks for or stores a password or token
 
 ### Export
 - **AI gap filling**: leave `{{?}}` or `{{? a hint}}` while writing and fill it later, on demand. Explicit markers rather than ghost-text autocompletion; every fill lands in the undo stack. See [docs/ai-gaps.md](docs/ai-gaps.md).
@@ -388,7 +393,7 @@ All cited entries are collected into a bibliography at the bottom of the preview
 
 ### App
 - Themes: light, dark, and high-contrast, driven by CSS variables (`data-theme`), switchable at runtime in Settings
-- Settings modal with left-tabbed sections: General, Editor, Preview, Daily notes, PDF compilation, Sync, AI assistant
+- Settings modal with left-tabbed sections: General, Editor, Preview, Daily notes, PDF compilation, Sync, Council, AI assistant
 - First-launch onboarding tour with polished empty states throughout the UI
 - English and Spanish UI with full parity: switch at runtime via Settings → **Language** (no restart needed)
 - Auto-updater with in-app banner and one-click install
@@ -549,6 +554,7 @@ In-app updates start with the first version after 1.30.0; up to 1.30.0, download
 - **Preview sanitizer.** Rendered HTML goes through DOMPurify with an allowlist. Besides `<script>`, it removes form controls (`<form>`, `<input>`, `<button>` and friends), global `<style>` blocks (only the rules a Mermaid diagram scopes to its own SVG survive), `position: fixed/absolute/sticky`, large `z-index` values and `url()` in inline styles, so a note cannot cover or restyle the interface or pose as a login prompt.
 - **Links.** Links in the preview open in the system browser (`openUrl`), and a Rust navigation guard (`navigation-guard` plugin in `src-tauri/src/lib.rs`) refuses any top-level navigation away from the app's own origins. The `opener:allow-open-path` capability lets the app reveal exported files and backups.
 - **Vault scope.** The webview only reaches the vault folder you open. The Rust command `allow_vault_dir` validates the path itself (it refuses the filesystem root, your home folder, system folders and paths containing `..`) before granting access; the interface check is not the only one.
+- **Secrets.** The AI provider key, the ADS token and the Council token go to the system keychain. Where no keychain answers (for example a Linux desktop without a Secret Service), they go to an owner-only file in the app data folder (folder `0700`, file `0600`, checked on every read). That file is not encrypted, and Settings says it is less protected than a keychain. Secrets are never written to the vault or to the settings JSON. See [SECURITY.md](SECURITY.md).
 - **Git.** Every git command runs with `core.fsmonitor`, hooks and the `ext::` transport disabled, so a cloned repository opened as a vault cannot execute code. The cost is that your own git hooks do not run from the app.
 
 ---
@@ -632,7 +638,7 @@ npm run build         # frontend only (eslint + tsc + vite)
 npm run format:check  # prettier check (CI runs it)
 npm run lint:css      # stylelint: tokens only, no colour literals, no !important (CI runs it)
 npm run test:coverage # coverage with the regression floor
-(cd src-tauri && cargo test --lib)   # Rust tests
+(cd src-tauri && cargo test)   # Rust tests
 ```
 
 Coverage thresholds in `vite.config.ts` are a floor, not a target: 45% statements, 40% branches, 34% functions, 47% lines (the real figures at 1.37.0 are about 67.3 / 61.5 / 58.5 / 68.6). CI (`ci.yml`) runs lint, `lint:css`, type check, `format:check`, tests with coverage, clippy, `cargo fmt --check` and `cargo test`.

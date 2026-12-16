@@ -2523,7 +2523,7 @@ export const es: T = {
         "Council muestra y edita las notas de las carpetas que elijas. Tu vault es la fuente de verdad y las notas siguen siendo archivos Markdown normales.",
       connectRow: "Ajustes > Council",
       connectDesc:
-        "Pega un token de acceso personal (notes:read y notes:write). Se guarda en el llavero del sistema, nunca en el vault.",
+        "Pega un token de acceso personal (notes:read y notes:write). Se guarda en el llavero del sistema, nunca en el vault. Sin llavero va a un archivo que solo tu usuario puede leer, menos protegido.",
       foldersRow: "Carpetas que se sincronizan",
       foldersDesc:
         "Solo se leen o escriben las notas dentro de las carpetas que elijas. Las notas escritas en Council llegan a la carpeta de entrada.",
