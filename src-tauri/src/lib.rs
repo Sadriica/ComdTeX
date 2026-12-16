@@ -302,17 +302,26 @@ mod secret_file {
 
     /// Creates the folder as 0700 and tightens it (and the file) if they were wider.
     fn secure(dir: &Path) -> Result<(), String> {
-        std::fs::create_dir_all(dir).map_err(|e| format!("failed to create {}: {e}", dir.display()))?;
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("failed to create {}: {e}", dir.display()))?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(dir).map_err(|e| e.to_string())?.permissions().mode() & 0o777;
+            let mode = std::fs::metadata(dir)
+                .map_err(|e| e.to_string())?
+                .permissions()
+                .mode()
+                & 0o777;
             if mode != 0o700 {
                 set_mode(dir, 0o700)?;
             }
             let file = path(dir);
             if file.exists() {
-                let m = std::fs::metadata(&file).map_err(|e| e.to_string())?.permissions().mode() & 0o777;
+                let m = std::fs::metadata(&file)
+                    .map_err(|e| e.to_string())?
+                    .permissions()
+                    .mode()
+                    & 0o777;
                 if m != 0o600 {
                     set_mode(&file, 0o600)?;
                 }
@@ -324,7 +333,9 @@ mod secret_file {
     fn load(dir: &Path) -> Result<BTreeMap<String, String>, String> {
         secure(dir)?;
         match std::fs::read_to_string(path(dir)) {
-            Ok(text) => serde_json::from_str(&text).map_err(|e| format!("secrets file is damaged: {e}")),
+            Ok(text) => {
+                serde_json::from_str(&text).map_err(|e| format!("secrets file is damaged: {e}"))
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
             Err(e) => Err(format!("failed to read secrets file: {e}")),
         }
@@ -341,9 +352,15 @@ mod secret_file {
             use std::os::unix::fs::OpenOptionsExt;
             opts.mode(0o600);
         }
-        let mut f = opts.open(&tmp).map_err(|e| format!("failed to write secrets file: {e}"))?;
-        f.write_all(serde_json::to_string(map).map_err(|e| e.to_string())?.as_bytes())
-            .map_err(|e| e.to_string())?;
+        let mut f = opts
+            .open(&tmp)
+            .map_err(|e| format!("failed to write secrets file: {e}"))?;
+        f.write_all(
+            serde_json::to_string(map)
+                .map_err(|e| e.to_string())?
+                .as_bytes(),
+        )
+        .map_err(|e| e.to_string())?;
         f.sync_all().map_err(|e| e.to_string())?;
         set_mode(&tmp, 0o600)?;
         std::fs::rename(&tmp, path(dir)).map_err(|e| format!("failed to save secrets file: {e}"))
@@ -372,7 +389,9 @@ mod secret_file {
 }
 
 fn secret_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-    app.path().app_data_dir().map_err(|e| format!("no app data folder: {e}"))
+    app.path()
+        .app_data_dir()
+        .map_err(|e| format!("no app data folder: {e}"))
 }
 
 #[tauri::command]
@@ -392,9 +411,9 @@ fn set_secret(app: tauri::AppHandle, key: String, value: String) -> Result<(), S
 fn get_secret(app: tauri::AppHandle, key: String) -> Result<Option<String>, String> {
     let dir = secret_dir(&app)?;
     if let Ok(entry) = keyring::Entry::new(SECRET_SERVICE, &key) {
-        match entry.get_password() {
-            Ok(password) => return Ok(Some(password)),
-            Err(keyring::Error::NoEntry) | Err(_) => {}
+        // Any keychain error falls through to the owner-only file.
+        if let Ok(password) = entry.get_password() {
+            return Ok(Some(password));
         }
     }
     secret_file::read(&dir, &key)
@@ -419,7 +438,11 @@ fn secret_backend() -> String {
             Ok(_) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(err) => Err(err.to_string()),
         });
-    if probe.is_ok() { "keychain".into() } else { "file".into() }
+    if probe.is_ok() {
+        "keychain".into()
+    } else {
+        "file".into()
+    }
 }
 
 /// One installed font family, as shown in the font pickers.
@@ -783,7 +806,11 @@ mod secret_file_tests {
         let dir = temp_dir("tighten");
         secret_file::write(&dir, "k", "v").unwrap();
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
-        std::fs::set_permissions(dir.join("secrets.json"), std::fs::Permissions::from_mode(0o644)).unwrap();
+        std::fs::set_permissions(
+            dir.join("secrets.json"),
+            std::fs::Permissions::from_mode(0o644),
+        )
+        .unwrap();
         assert_eq!(secret_file::read(&dir, "k").unwrap(), Some("v".into()));
         assert_eq!(mode(&dir), 0o700);
         assert_eq!(mode(&dir.join("secrets.json")), 0o600);
