@@ -2,7 +2,7 @@
 # Repackages the official .deb release. Do not edit pkgver or the checksums by
 # hand: ../update.sh <version> rewrites them and regenerates .SRCINFO.
 pkgname=comdtex-bin
-pkgver=1.38.2
+pkgver=1.39.0
 pkgrel=1
 pkgdesc="Desktop Markdown and LaTeX editor for mathematics and science (binary release)"
 arch=('x86_64')
@@ -22,7 +22,7 @@ options=('!strip' '!debug')
 noextract=("comdtex_${pkgver}_amd64.deb")
 source=("${url}/releases/download/v${pkgver}/comdtex_${pkgver}_amd64.deb"
         "LICENSE-${pkgver}::https://raw.githubusercontent.com/Sadriica/ComdTeX/v${pkgver}/LICENSE")
-sha256sums=('39712eed46713dc3899d1504d90a3f2ca6e9dda35b132bf88b68a9bdec270fea'
+sha256sums=('574105de1513b430403e0a3c795aadd34d60d459fbfb7e41a730f19cb9e7996a'
             '63ca15856a1f908d03636e716fa96e402ec8cd2ae1e05f42b3e9b04a2af80c6b')
 
 package() {
