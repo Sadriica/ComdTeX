@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.39.1] - 2026-12-16
+
+### Security
+- **Updated dependencies with published advisories.** `serde_json` 1.0.157 in the desktop core (RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659), and the JavaScript dependencies that ship with the app, including `dompurify` (used by the code editor) and `cross-spawn`. No change in behavior.
+
+
 ## [1.39.0] - 2026-12-15
 
 ### Added
