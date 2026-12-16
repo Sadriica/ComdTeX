@@ -104,7 +104,22 @@ export function setupDisplayMathPreview(
     decorations?.clear()
   }
 
+  // Zones change the height of the document, so a line's position is only
+  // final once the debounced pass below has run. The attribute lets a test (or
+  // anything measuring the layout) wait for that instead of guessing a delay.
+  const markSettled = (settled: boolean) => {
+    editor.getDomNode()?.setAttribute("data-math-preview", settled ? "settled" : "pending")
+  }
+
   function update() {
+    try {
+      runUpdate()
+    } finally {
+      markSettled(true)
+    }
+  }
+
+  function runUpdate() {
     const model = editor.getModel()
     if (!model) {
       removeAllZones()
@@ -213,6 +228,7 @@ export function setupDisplayMathPreview(
   // user pauses; the KaTeX cache above keeps that update cheap.
   let debounceTimer: ReturnType<typeof setTimeout> | null = null
   const scheduleUpdate = () => {
+    markSettled(false)
     if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = setTimeout(() => {
       debounceTimer = null

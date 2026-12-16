@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { installDeterminism } from "./support/deterministic"
-import { installFakeVault } from "./support/fakeVault"
-import { boxOf, cursorLine, openVault, revealLine } from "./support/editorNav"
+import { installFakeVault, readFixtureFiles } from "./support/fakeVault"
+import { boxOf, cursorLine, openVault, placeCaret, revealLine } from "./support/editorNav"
 
 // Editor navigation in the fake vault: Ctrl+click opens a note, F12 jumps to a
 // label's definition, Shift+F12 lists usages in Monaco's references peek.
@@ -16,14 +16,21 @@ test("Ctrl+click on [[mixing-times]] opens that note", async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+// Inside "@lem:cheeger" on line 44 of spectral-gap.md (the fixture is the source).
+const SPECTRAL_GAP = readFixtureFiles()["papers/spectral-gap.md"]
+const REFERENCE_COL = SPECTRAL_GAP.split("\n")[43].indexOf("@lem:cheeger") + 4
+
 test("F12 on @lem:cheeger moves the caret to the lemma", async ({ page }) => {
   const errors = await openVault(page)
-  await revealLine(page, 44)
-  const box = await boxOf(page, "@lem:cheeger")
-  // A loaded CI runner can deliver F12 before the editor has wired its
-  // providers; press again until it answers instead of assuming it is ready.
+  // The caret goes onto the reference by keyboard (Ctrl+G line:column), so no
+  // pixel position can be stale. A loaded CI runner can still deliver F12
+  // before the editor has wired its providers, or answer it after our poll gave
+  // up and move the viewport; each attempt therefore starts from the editor's
+  // current state: done if the caret already sits on the lemma, otherwise put
+  // it back on the reference and press F12 once more.
   await expect(async () => {
-    await page.mouse.click(box.x + box.w / 2, box.y + box.h / 2)
+    if ((await cursorLine(page)) === 28) return
+    await placeCaret(page, 44, REFERENCE_COL)
     await page.keyboard.press("F12")
     await expect.poll(() => cursorLine(page), { timeout: 2_000 }).toBe(28)
   }).toPass({ timeout: 20_000 })
