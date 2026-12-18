@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { installDeterminism } from "./support/deterministic"
 import { installFakeVault, readFixtureFiles } from "./support/fakeVault"
-import { boxOf, cursorLine, openVault, placeCaret, revealLine } from "./support/editorNav"
+import { boxOf, cursorLine, openVault, placeCaret } from "./support/editorNav"
 
 // Editor navigation in the fake vault: Ctrl+click opens a note, F12 jumps to a
 // label's definition, Shift+F12 lists usages in Monaco's references peek.
@@ -39,12 +39,16 @@ test("F12 on @lem:cheeger moves the caret to the lemma", async ({ page }) => {
 
 test("Shift+F12 on @lem:cheeger lists its usages in the references peek", async ({ page }) => {
   const errors = await openVault(page)
-  await revealLine(page, 44)
-  const box = await boxOf(page, "@lem:cheeger")
-  await page.mouse.click(box.x + box.w / 2, box.y + box.h / 2)
-  await page.keyboard.press("Shift+F12")
+  // Same reasoning as the F12 test: place the caret by keyboard (a click can
+  // land on a display-math zone that is still settling) and retry from the
+  // editor's state until the peek is open.
   const peek = page.locator(".zone-widget.peekview-widget, .reference-zone-widget").first()
-  await expect(peek).toBeVisible()
+  await expect(async () => {
+    if (await peek.isVisible()) return
+    await placeCaret(page, 44, REFERENCE_COL)
+    await page.keyboard.press("Shift+F12")
+    await expect(peek).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
   // The definition plus the uses on lines 44, 48 and the task on 107.
   await expect(
     peek.locator(".monaco-list-row").filter({ hasText: "@lem:cheeger" }).first(),
@@ -95,12 +99,16 @@ test("the references peek cannot be typed into: its copies of other notes are ne
   page,
 }) => {
   const errors = await openVault(page)
-  await revealLine(page, 44)
-  const box = await boxOf(page, "@lem:cheeger")
-  await page.mouse.click(box.x + box.w / 2, box.y + box.h / 2)
-  await page.keyboard.press("Shift+F12")
+  // Same reasoning as the F12 test: place the caret by keyboard (a click can
+  // land on a display-math zone that is still settling) and retry from the
+  // editor's state until the peek is open.
   const peek = page.locator(".zone-widget.peekview-widget, .reference-zone-widget").first()
-  await expect(peek).toBeVisible()
+  await expect(async () => {
+    if (await peek.isVisible()) return
+    await placeCaret(page, 44, REFERENCE_COL)
+    await page.keyboard.press("Shift+F12")
+    await expect(peek).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
   const preview = peek.locator(".preview .monaco-editor").first()
   await expect(preview.locator(".view-lines")).toContainText("cheeger")
   await preview.locator(".view-line").filter({ hasText: "cheeger" }).first().click()
