@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
 
 PackageIdentifier: Sadriica.ComdTeX
-PackageVersion: 1.39.1
+PackageVersion: 1.39.2
 InstallerType: nullsoft
 Scope: machine
 InstallModes:
@@ -13,10 +13,10 @@ InstallerSwitches:
   SilentWithProgress: /S
 UpgradeBehavior: install
 ElevationRequirement: elevatesSelf
-ReleaseDate: 2026-12-16
+ReleaseDate: 2026-12-25
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Sadriica/ComdTeX/releases/download/v1.39.1/comdtex_1.39.1_x64-setup.exe
-    InstallerSha256: AD265E7DF9988D950FD01909B856A51F56987DB219190D836315E4EB3961C1C8
+    InstallerUrl: https://github.com/Sadriica/ComdTeX/releases/download/v1.39.2/comdtex_1.39.2_x64-setup.exe
+    InstallerSha256: 7ADB4AA9025D59049E2C1E112677C31811EBD07571BD7CAEB3FFC004F5394D81
 ManifestType: installer
 ManifestVersion: 1.12.0
