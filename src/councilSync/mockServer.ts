@@ -29,6 +29,8 @@ export class MockCouncil implements CouncilClient {
   offline = false
   token: string | null = "cn_pat_test"
   expireCursors = false
+  /** The next attachments request with a cursor answers "expired" (once). */
+  expireAttachmentCursors = false
   /** Every request, for assertions. */
   calls: string[] = []
 
@@ -109,6 +111,10 @@ export class MockCouncil implements CouncilClient {
 
   async attachmentChanges(cursor: string | null): Promise<AttachmentPage> {
     this.gate(`attachments ${cursor ?? "snapshot"}`)
+    if (cursor !== null && this.expireAttachmentCursors) {
+      this.expireAttachmentCursors = false
+      throw new CouncilCursorExpiredError()
+    }
     const after = cursor === null ? 0 : Number(cursor)
     const all = [...this.attachments.values()]
       .filter((a) => a.seq > after)

@@ -721,7 +721,18 @@ async function pullAttachments(
 ): Promise<void> {
   let cursor = state.attachmentCursor
   for (;;) {
-    const page = await client.attachmentChanges(cursor)
+    let page
+    try {
+      page = await client.attachmentChanges(cursor)
+    } catch (e) {
+      // Expired or malformed cursor: drop it and list everything again. Nothing is
+      // deleted from a snapshot (files already here are kept), and the rest of the
+      // cycle, including the push, goes on. The rejected cursor is never saved.
+      if (!(e instanceof CouncilCursorExpiredError) || cursor === null) throw e
+      cursor = null
+      state.attachmentCursor = null
+      continue
+    }
     for (const a of page.changes) {
       const path = norm(a.path)
       if (a.deleted || !inScope(scope, path) || state.attachments[path]) continue

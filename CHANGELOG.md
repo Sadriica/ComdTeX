@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **Council sync recovers from an expired attachments cursor instead of pausing.**
+
 ## [1.39.1] - 2026-12-16
 
 ### Security

@@ -111,6 +111,9 @@ export function createHttpClient(opts: HttpClientOptions): CouncilClient {
     if (res.status === 401) throw new CouncilAuthError(message)
     if (res.status === 403) throw new CouncilScopeError(message)
     if (res.status === 410 || code === "CURSOR_EXPIRED") throw new CouncilCursorExpiredError()
+    // A cursor the server cannot read is as useless as an expired one: start again without it.
+    if (res.status === 400 && /cursor/i.test(`${code} ${message}`))
+      throw new CouncilCursorExpiredError()
     if (res.status === 429) {
       const wait = Number(res.headers.get("Retry-After"))
       throw new CouncilRateLimitError(Number.isFinite(wait) && wait > 0 ? wait : 30)

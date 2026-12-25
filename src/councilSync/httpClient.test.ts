@@ -69,6 +69,7 @@ describe("httpClient", () => {
       [reply(401, err("AUTH_UNAUTHORIZED")), CouncilAuthError],
       [reply(403, err("TOKEN_SCOPE_MISSING")), CouncilScopeError],
       [reply(410, err("CURSOR_EXPIRED")), CouncilCursorExpiredError],
+      [reply(400, err("INVALID_CURSOR")), CouncilCursorExpiredError],
       [reply(429, err("RATE_LIMITED"), { "Retry-After": "7" }), CouncilRateLimitError],
       [reply(503, err("X")), CouncilOfflineError],
       [new TypeError("Failed to fetch"), CouncilOfflineError],

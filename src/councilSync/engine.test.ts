@@ -437,6 +437,41 @@ describe("attachments", () => {
     expect([...server.calls].filter((c) => c.startsWith("put ")).length).toBe(1)
   })
 
+  it("starts over without a cursor when the attachments cursor expired, and still pushes", async () => {
+    fs.files.set("Council/a.md", "# A\n")
+    await syncCouncil(deps())
+    expect(store.state.attachmentCursor).not.toBeNull()
+    server.expireAttachmentCursors = true
+    fs.files.set("Council/b.md", "# B\n")
+    server.calls.length = 0
+    const out = await syncCouncil(deps())
+    expect(out).toMatchObject({ kind: "synced", pushed: 1 })
+    const att = server.calls.filter((c) => c.startsWith("attachments"))
+    expect(att).toHaveLength(2)
+    expect(att[0]).not.toBe("attachments snapshot") // tried the stored cursor first
+    expect(att[1]).toBe("attachments snapshot") // then a full resync
+    expect([...server.notes.values()].some((n) => n.path === "Council/b.md")).toBe(true)
+  })
+
+  it("never saves a cursor the server rejected", async () => {
+    fs.files.set("Council/a.md", "# A\n")
+    await syncCouncil(deps())
+    store.state.attachmentCursor = "stale"
+    server.expireAttachmentCursors = true
+    const saved: (string | null)[] = []
+    const realSave = store.save.bind(store)
+    store.save = async (s) => {
+      // only saves after the server rejected the cursor matter here
+      if (!server.expireAttachmentCursors) saved.push(s.attachmentCursor)
+      return realSave(s)
+    }
+    fs.files.set("Council/b.md", "# B\n")
+    expect(await syncCouncil(deps())).toMatchObject({ kind: "synced", pushed: 1 })
+    expect(saved.length).toBeGreaterThan(0)
+    expect(saved).not.toContain("stale")
+    expect(store.state.attachmentCursor).not.toBe("stale")
+  })
+
   it("leaves out files that are too large and says so, while the note still syncs", async () => {
     server.maxAttachmentBytes = 3
     fs.files.set("Council/a.md", "![x](big.png)\n")
