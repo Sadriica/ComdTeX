@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import {
+  loadState,
   MAX_PUSH_BYTES,
   panelRows,
   resolveConflict,
@@ -29,6 +30,15 @@ beforeEach(() => {
   server = new MockCouncil()
   store = new MemoryStateStore()
   n = 0
+})
+
+describe("state", () => {
+  it("gives each vault its own empty state", async () => {
+    const first = await loadState(new MemoryStateStore())
+    first.ignoredIds.push("note-1")
+    first.ignoredPaths.push("Council/a.md")
+    expect(await loadState(new MemoryStateStore())).toMatchObject({ ignoredIds: [], ignoredPaths: [] })
+  })
 })
 
 describe("push", () => {

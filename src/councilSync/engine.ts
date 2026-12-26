@@ -185,7 +185,8 @@ function landingPath(scope: SyncScope, remote: RemoteNote): string {
 
 export async function loadState(store: StateStore): Promise<CouncilState> {
   const s = await store.load()
-  return { ...EMPTY_STATE, ...s, links: { ...s.links }, tooLarge: { ...s.tooLarge } }
+  // A copy: the engine edits the state in place, and the default must stay empty.
+  return structuredClone({ ...EMPTY_STATE, ...s })
 }
 
 export async function syncCouncil(deps: SyncDeps): Promise<CouncilOutcome> {
