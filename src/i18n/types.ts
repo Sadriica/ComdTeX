@@ -2197,6 +2197,7 @@ export interface T {
       rateLimited: (seconds: number) => string
       noFolders: string
       notConnected: string
+      tooLarge: (paths: string) => string
       error: (message: string) => string
     }
     panel: {
@@ -2222,7 +2223,14 @@ export interface T {
       deleteFile: string
       keepFile: string
       notes: string
-      status: { synced: string; waiting: string; conflict: string; deletion: string; new: string }
+      status: {
+        synced: string
+        waiting: string
+        conflict: string
+        deletion: string
+        new: string
+        tooLarge: string
+      }
       open: string
     }
     palette: { sync: string; open: string }

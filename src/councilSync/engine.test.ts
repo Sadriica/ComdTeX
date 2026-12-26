@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { panelRows, resolveConflict, resolveDeletion, syncCouncil, type SyncDeps } from "./engine"
+import {
+  MAX_PUSH_BYTES,
+  panelRows,
+  resolveConflict,
+  resolveDeletion,
+  syncCouncil,
+  type SyncDeps,
+} from "./engine"
 import { MemoryFs, MemoryStateStore, MockCouncil } from "./mockServer"
 import { readMeta, parseNote } from "./noteFile"
+import { CouncilOfflineError, type PushChange } from "./types"
 
 let fs: MemoryFs
 let server: MockCouncil
@@ -504,3 +512,115 @@ async function shaOf(bytes: Uint8Array): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", bytes as unknown as BufferSource)
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("")
 }
+
+describe("push size", () => {
+  // About 1 MB each: two bytes per character, so counting characters would undercount by half.
+  const long = "ñ".repeat(500_000) + "\n"
+  const name = (i: number) => `Council/n${String(i).padStart(2, "0")}.md`
+  const fill = (count: number, body = long) => {
+    for (let i = 0; i < count; i++) fs.files.set(name(i), body)
+  }
+  let sent: PushChange[][]
+  const spy = () => {
+    sent = []
+    const push = server.push.bind(server)
+    server.push = async (changes) => {
+      sent.push(changes)
+      return push(changes)
+    }
+  }
+  const bytes = (changes: PushChange[]) =>
+    new TextEncoder().encode(JSON.stringify({ changes })).length
+  const paths = () => sent.map((b) => b.map((c) => c.path))
+
+  beforeEach(spy)
+
+  it("splits by the UTF-8 size of the request, keeping the order", async () => {
+    fill(12)
+    expect(await syncCouncil(deps())).toMatchObject({ pushed: 12, tooLarge: [] })
+    expect(sent.length).toBeGreaterThan(1)
+    for (const batch of sent) expect(bytes(batch)).toBeLessThanOrEqual(MAX_PUSH_BYTES)
+    expect(paths().flat()).toEqual(Array.from({ length: 12 }, (_, i) => name(i)))
+  })
+
+  it("still splits small notes by count", async () => {
+    fill(51, "x\n")
+    await syncCouncil(deps())
+    expect(sent.map((b) => b.length)).toEqual([50, 1])
+  })
+
+  it("sends a note over the budget on its own", async () => {
+    fs.files.set("Council/a.md", "small\n")
+    fs.files.set("Council/b.md", "x".repeat(MAX_PUSH_BYTES + 10) + "\n")
+    fs.files.set("Council/c.md", "small\n")
+    expect(await syncCouncil(deps())).toMatchObject({ pushed: 3, tooLarge: [] })
+    expect(paths()).toEqual([["Council/a.md"], ["Council/b.md"], ["Council/c.md"]])
+  })
+
+  it("halves a batch answered with 413 until it fits", async () => {
+    fill(4, "x".repeat(1000) + "\n")
+    server.maxPushBytes = 1500
+    expect(await syncCouncil(deps())).toMatchObject({ pushed: 4, tooLarge: [] })
+    expect(sent.map((b) => b.length)).toEqual([4, 2, 1, 1, 2, 1, 1])
+    expect(server.notes.size).toBe(4)
+  })
+
+  it("reports a note that is too large by itself and sends it again only once it changes", async () => {
+    fs.files.set("Council/a.md", "one\n")
+    fs.files.set("Council/b.md", "x".repeat(2000) + "\n")
+    fs.files.set("Council/c.md", "three\n")
+    server.maxPushBytes = 1500
+    expect(await syncCouncil(deps())).toMatchObject({
+      kind: "synced",
+      pushed: 2,
+      tooLarge: ["Council/b.md"],
+    })
+    expect(store.state.pendingCreates).toEqual({})
+    const rows = await panelRows(fs, deps().scope, store)
+    expect(rows.find((r) => r.path === "Council/b.md")?.status).toBe("tooLarge")
+
+    sent.length = 0
+    expect(await syncCouncil(deps())).toMatchObject({ tooLarge: ["Council/b.md"] })
+    expect(sent).toEqual([])
+
+    fs.files.set("Council/b.md", "short now\n")
+    expect(await syncCouncil(deps())).toMatchObject({ pushed: 1, tooLarge: [] })
+    expect(server.notes.size).toBe(3)
+  })
+
+  it("keeps the link and revision of an edit that grew too large", async () => {
+    fs.files.set("Council/a.md", "one\n")
+    await syncCouncil(deps())
+    const id = idOf("Council/a.md")!
+    fs.files.set("Council/a.md", fs.files.get("Council/a.md")! + "x".repeat(2000) + "\n")
+    server.maxPushBytes = 1500
+    expect(await syncCouncil(deps())).toMatchObject({ tooLarge: ["Council/a.md"] })
+    expect(store.state.links[id]).toMatchObject({ revision: 1 })
+    expect(server.notes.get(id)).toMatchObject({ revision: 1, content: "one\n" })
+  })
+
+  it("resumes after a failure between batches without sending accepted notes again", async () => {
+    fill(12)
+    const push = server.push.bind(server)
+    let requests = 0
+    let savedAfterFirst = 0
+    server.push = async (changes) => {
+      if (++requests === 2) {
+        savedAfterFirst = Object.keys(store.state.links).length
+        throw new CouncilOfflineError()
+      }
+      return push(changes)
+    }
+    expect(await syncCouncil(deps())).toEqual({ kind: "offline" })
+    const first = server.notes.size
+    expect(first).toBeGreaterThan(0)
+    expect(first).toBeLessThan(12)
+    expect(savedAfterFirst).toBe(first)
+
+    server.push = push
+    sent = []
+    expect(await syncCouncil(deps())).toMatchObject({ kind: "synced", pushed: 12 - first })
+    expect(paths().flat()).toEqual(Array.from({ length: 12 - first }, (_, i) => name(first + i)))
+    expect(server.notes.size).toBe(12)
+  })
+})

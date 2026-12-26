@@ -7,6 +7,7 @@ import {
   CouncilAuthError,
   CouncilCursorExpiredError,
   CouncilOfflineError,
+  CouncilPayloadTooLargeError,
   CouncilRejectedError,
   type AttachmentInfo,
   type AttachmentPage,
@@ -31,6 +32,8 @@ export class MockCouncil implements CouncilClient {
   expireCursors = false
   /** The next attachments request with a cursor answers "expired" (once). */
   expireAttachmentCursors = false
+  /** Refuse push bodies over this many bytes, like the server limit. */
+  maxPushBytes = 10 * 1024 * 1024
   /** Every request, for assertions. */
   calls: string[] = []
 
@@ -158,6 +161,8 @@ export class MockCouncil implements CouncilClient {
 
   async push(changes: PushChange[]): Promise<PushResult[]> {
     this.gate(`push ${changes.length}`)
+    if (new TextEncoder().encode(JSON.stringify({ changes })).length > this.maxPushBytes)
+      throw new CouncilPayloadTooLargeError("PAYLOAD_TOO_LARGE", "too large")
     const out: PushResult[] = []
     for (const c of changes) {
       const strip = ({ seq: _s, ...n }: RemoteNote & { seq: number }): RemoteNote => n

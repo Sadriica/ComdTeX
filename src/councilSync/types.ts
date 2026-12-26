@@ -131,6 +131,14 @@ export class CouncilRejectedError extends Error {
   }
 }
 
+/** HTTP 413: the request body was too big. Nothing in it was applied. */
+export class CouncilPayloadTooLargeError extends CouncilRejectedError {
+  constructor(code: string, message: string) {
+    super(code, message)
+    this.name = "CouncilPayloadTooLargeError"
+  }
+}
+
 /** The pull cursor is too old. Start again without one and compare ids. */
 export class CouncilCursorExpiredError extends Error {
   constructor() {
@@ -192,6 +200,8 @@ export interface CouncilState {
   conflicts: NoteConflict[]
   /** clientRef per path, kept until the create is acknowledged. */
   pendingCreates: Record<string, string>
+  /** Notes Council refused as too large, path to content hash: not sent again until it changes. */
+  tooLarge: Record<string, string>
   /** Ids the person chose to stop syncing: Council changes to them are ignored. */
   ignoredIds: string[]
   /** Paths the person chose to stop syncing (their note was deleted in Council). */
@@ -209,6 +219,7 @@ export const EMPTY_STATE: CouncilState = {
   deletions: [],
   conflicts: [],
   pendingCreates: {},
+  tooLarge: {},
   ignoredIds: [],
   ignoredPaths: [],
   attachments: {},
@@ -229,6 +240,8 @@ export interface SyncCounts {
   files: number
   /** Attachments left out (too large, unsupported type, over the quota). */
   skippedFiles: number
+  /** Paths of notes left out because Council finds them too large. */
+  tooLarge: string[]
 }
 
 export type CouncilOutcome =

@@ -7,6 +7,7 @@ import {
   CouncilAuthError,
   CouncilCursorExpiredError,
   CouncilOfflineError,
+  CouncilPayloadTooLargeError,
   CouncilRejectedError,
   CouncilRateLimitError,
   CouncilScopeError,
@@ -121,6 +122,7 @@ export function createHttpClient(opts: HttpClientOptions): CouncilClient {
     // A gateway that is down or restarting is "not reachable", not a bug in the note.
     if (res.status === 502 || res.status === 503 || res.status === 504)
       throw new CouncilOfflineError(message)
+    if (res.status === 413) throw new CouncilPayloadTooLargeError(code || "413", message)
     throw new CouncilRejectedError(code || String(res.status), message)
   }
 

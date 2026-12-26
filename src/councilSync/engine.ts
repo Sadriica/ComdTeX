@@ -33,6 +33,7 @@ import {
   CouncilAuthError,
   CouncilCursorExpiredError,
   CouncilOfflineError,
+  CouncilPayloadTooLargeError,
   CouncilRejectedError,
   CouncilRateLimitError,
   CouncilScopeError,
@@ -109,6 +110,32 @@ interface LocalFile {
 
 const randomUuid = () => globalThis.crypto.randomUUID()
 const MAX_BATCH = 50
+// Council refuses push bodies over 10 MiB; the margin covers a stricter proxy.
+export const MAX_PUSH_BYTES = 8 * 1024 * 1024
+
+const utf8 = new TextEncoder()
+const jsonBytes = (value: unknown) => utf8.encode(JSON.stringify(value)).length
+
+/** Consecutive runs within both limits; an item over the byte limit goes alone. */
+function toBatches<T extends { change: PushChange }>(items: T[]): T[][] {
+  const empty = jsonBytes({ changes: [] })
+  const batches: T[][] = []
+  let batch: T[] = []
+  let size = empty
+  for (const item of items) {
+    const bytes = jsonBytes(item.change)
+    // The extra byte is the comma between two changes.
+    if (batch.length === MAX_BATCH || (batch.length && size + 1 + bytes > MAX_PUSH_BYTES)) {
+      batches.push(batch)
+      batch = []
+      size = empty
+    }
+    size += bytes + (batch.length ? 1 : 0)
+    batch.push(item)
+  }
+  if (batch.length) batches.push(batch)
+  return batches
+}
 
 async function scan(fs: VaultFs, scope: SyncScope): Promise<LocalFile[]> {
   const seen = new Set<string>()
@@ -158,7 +185,7 @@ function landingPath(scope: SyncScope, remote: RemoteNote): string {
 
 export async function loadState(store: StateStore): Promise<CouncilState> {
   const s = await store.load()
-  return { ...EMPTY_STATE, ...s, links: { ...s.links } }
+  return { ...EMPTY_STATE, ...s, links: { ...s.links }, tooLarge: { ...s.tooLarge } }
 }
 
 export async function syncCouncil(deps: SyncDeps): Promise<CouncilOutcome> {
@@ -167,7 +194,14 @@ export async function syncCouncil(deps: SyncDeps): Promise<CouncilOutcome> {
   const fs = guarded(deps.fs, scope)
   const ref = deps.randomRef ?? randomUuid
   const state = await loadState(store)
-  const counts: SyncCounts = { pulled: 0, pushed: 0, renamed: 0, files: 0, skippedFiles: 0 }
+  const counts: SyncCounts = {
+    pulled: 0,
+    pushed: 0,
+    renamed: 0,
+    files: 0,
+    skippedFiles: 0,
+    tooLarge: [],
+  }
 
   try {
     let files = await scan(fs, scope)
@@ -214,11 +248,12 @@ export async function syncCouncil(deps: SyncDeps): Promise<CouncilOutcome> {
     // ── Push ─────────────────────────────────────────────────────────────
     // Attachments go first: a note must never reach Council before its images.
     await uploadAttachments(fs, scope, client, state, files, counts)
-    if (await pushLocal(fs, client, state, files, ref, counts)) {
+    if (await pushLocal(fs, client, store, state, files, ref, counts)) {
       // A retried create turned out to exist already: its edit goes now, as an update.
       files = await scan(fs, scope)
-      await pushLocal(fs, client, state, files, ref, counts)
+      await pushLocal(fs, client, store, state, files, ref, counts)
     }
+    counts.tooLarge = Object.keys(state.tooLarge).sort()
     state.lastSyncAt = Date.now()
     await store.save(state)
   } catch (e) {
@@ -368,6 +403,7 @@ async function applyRemote(
 async function pushLocal(
   fs: VaultFs,
   client: CouncilClient,
+  store: StateStore,
   state: CouncilState,
   files: LocalFile[],
   ref: () => string,
@@ -383,6 +419,11 @@ async function pushLocal(
   const items: Item[] = []
   const idsSeen = new Set<string>()
   const conflictPaths = new Set(state.conflicts.map((c) => c.path))
+  // A note that was edited or removed since it was refused gets another try.
+  const hashes = new Map(files.map((f) => [f.path, f.hash]))
+  state.tooLarge = Object.fromEntries(
+    Object.entries(state.tooLarge).filter(([path, hash]) => hashes.get(path) === hash),
+  )
 
   for (const file of files) {
     if (state.ignoredPaths.includes(file.path) || conflictPaths.has(file.path)) continue
@@ -397,6 +438,7 @@ async function pushLocal(
     if (id && state.ignoredIds.includes(id)) continue
     const link = id ? state.links[id] : undefined
     if (id && !link) id = null // an id this account never heard of: publish as new
+    if (state.tooLarge[file.path] === file.hash) continue
 
     if (!id) {
       const clientRef = (state.pendingCreates[file.path] ??= ref())
@@ -437,9 +479,25 @@ async function pushLocal(
     })
   }
 
-  for (let i = 0; i < items.length; i += MAX_BATCH) {
-    const batch = items.slice(i, i + MAX_BATCH)
-    const results = await client.push(batch.map((b) => b.change))
+  const queue = toBatches(items)
+  for (let batch = queue.shift(); batch; batch = queue.shift()) {
+    let results
+    try {
+      results = await client.push(batch.map((b) => b.change))
+    } catch (e) {
+      if (!(e instanceof CouncilPayloadTooLargeError)) throw e
+      if (batch.length > 1) {
+        const half = Math.ceil(batch.length / 2)
+        queue.unshift(batch.slice(0, half), batch.slice(half))
+      } else {
+        const { file } = batch[0]
+        state.tooLarge[file.path] = file.hash
+        // Nothing was created, so the pull must not keep waiting for this create.
+        delete state.pendingCreates[file.path]
+        await store.save(state)
+      }
+      continue
+    }
     for (const item of batch) {
       const res = results.find((r) => r.clientRef === item.change.clientRef)
       if (!res || res.status === "rejected") continue
@@ -491,6 +549,8 @@ async function pushLocal(
         counts.pushed++
       }
     }
+    // What Council accepted is kept even if the app closes during a later batch.
+    await store.save(state)
   }
   return again
 }
@@ -612,7 +672,7 @@ export async function resolveDeletion(
 }
 
 /** What the panel lists: one row per note in the folders, with its state right now. */
-export type NoteStatus = "synced" | "waiting" | "conflict" | "deletion" | "new"
+export type NoteStatus = "synced" | "waiting" | "conflict" | "deletion" | "new" | "tooLarge"
 
 export interface PanelRow {
   id: string | null
@@ -633,6 +693,8 @@ export async function panelRows(
     const link = f.id ? state.links[f.id] : undefined
     if (state.conflicts.some((c) => c.path === f.path || (link && c.id === link.id))) {
       rows.push({ id: link?.id ?? f.id, path: f.path, title: f.title, status: "conflict" })
+    } else if (state.tooLarge[f.path] === f.hash) {
+      rows.push({ id: link?.id ?? null, path: f.path, title: f.title, status: "tooLarge" })
     } else if (!link) {
       rows.push({ id: null, path: f.path, title: f.title, status: "new" })
     } else {

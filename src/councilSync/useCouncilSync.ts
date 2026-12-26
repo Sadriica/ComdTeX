@@ -216,9 +216,15 @@ export function useCouncilSync({
 
       const s = str.councilSync
       const changedKind = before.outcome?.kind !== outcome.kind
+      const known = tooLargeIn(before.outcome)
+      const newTooLarge = tooLargeIn(outcome).some((p) => !known.includes(p))
       if (reason === "manual") {
-        showToast(outcomeText(outcome, s), outcome.kind === "synced" ? "success" : "info", 5000)
-      } else if (changedKind && outcome.kind !== "synced" && outcome.kind !== "skipped") {
+        const clean = outcome.kind === "synced" && outcome.tooLarge.length === 0
+        showToast(outcomeText(outcome, s), clean ? "success" : "info", 5000)
+      } else if (
+        newTooLarge ||
+        (changedKind && outcome.kind !== "synced" && outcome.kind !== "skipped")
+      ) {
         showToast(outcomeText(outcome, s), outcome.kind === "error" ? "error" : "info", 7000)
       }
       return outcome
@@ -364,13 +370,23 @@ export function useCouncilSync({
 
 type Strings = ReturnType<typeof useT>["councilSync"]
 
-/** One sentence for an outcome, shared by toasts and the settings. */
+const tooLargeIn = (o: CouncilOutcome | null) =>
+  o?.kind === "synced" || o?.kind === "attention" ? o.tooLarge : []
+
+/** What to say about an outcome, shared by toasts and the settings. */
 export function outcomeText(o: CouncilOutcome, s: Strings): string {
+  const skipped = tooLargeIn(o)
+  const text = summaryText(o, s)
+  if (!skipped.length) return text
+  return [text, s.outcome.tooLarge(skipped.join(", "))].filter(Boolean).join(" ")
+}
+
+function summaryText(o: CouncilOutcome, s: Strings): string {
   switch (o.kind) {
     case "synced":
-      return o.pulled + o.pushed + o.renamed === 0
-        ? s.outcome.level
-        : s.outcome.synced(o.pulled, o.pushed)
+      if (o.pulled + o.pushed + o.renamed > 0) return s.outcome.synced(o.pulled, o.pushed)
+      // "Up to date" would be false with a note left out.
+      return o.tooLarge.length ? "" : s.outcome.level
     case "attention":
       return s.outcome.attention(o.conflicts, o.deletions)
     case "offline":

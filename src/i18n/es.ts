@@ -2481,6 +2481,7 @@ export const es: T = {
         `Council pidió ir más despacio. Se reintenta en unos ${seconds} segundos.`,
       noFolders: "Primero elige una carpeta para sincronizar.",
       notConnected: "Primero conecta con Council.",
+      tooLarge: (paths) => `Sin enviar, demasiado grandes para Council: ${paths}.`,
       error: (message) => `La sincronización con Council se detuvo: ${message}`,
     },
     panel: {
@@ -2513,6 +2514,7 @@ export const es: T = {
         conflict: "Necesita una decisión",
         deletion: "Borrado por confirmar",
         new: "Aún sin enviar",
+        tooLarge: "Demasiado grande",
       },
       open: "Abrir",
     },

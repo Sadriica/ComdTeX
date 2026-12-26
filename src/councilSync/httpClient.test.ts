@@ -4,6 +4,7 @@ import {
   CouncilAuthError,
   CouncilCursorExpiredError,
   CouncilOfflineError,
+  CouncilPayloadTooLargeError,
   CouncilRateLimitError,
   CouncilScopeError,
   type PushChange,
@@ -33,6 +34,14 @@ describe("httpClient", () => {
     expect(normalizeHost("http://api.witara.site")).toBeNull()
     expect(normalizeHost("ftp://x")).toBeNull()
     expect(() => createHttpClient({ host: "http://evil.example", token: "t" })).toThrow()
+  })
+
+  it("tells a too large body apart, even from a proxy page", async () => {
+    const change: PushChange = { clientRef: "a", path: "a.md", title: "a", tags: [], content: "" }
+    const api = client(() => reply(413, err("PAYLOAD_TOO_LARGE")))
+    await expect(api.c.push([change])).rejects.toBeInstanceOf(CouncilPayloadTooLargeError)
+    const proxy = client(() => new Response("<html>too big</html>", { status: 413 }))
+    await expect(proxy.c.push([change])).rejects.toBeInstanceOf(CouncilPayloadTooLargeError)
   })
 
   it("sends the bearer token and reads whoami", async () => {

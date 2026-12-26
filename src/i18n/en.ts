@@ -2452,6 +2452,7 @@ export const en: T = {
         `Council asked to slow down. Trying again in about ${seconds} seconds.`,
       noFolders: "Choose a folder to sync first.",
       notConnected: "Connect to Council first.",
+      tooLarge: (paths) => `Not sent, too large for Council: ${paths}.`,
       error: (message) => `Council sync stopped: ${message}`,
     },
     panel: {
@@ -2484,6 +2485,7 @@ export const en: T = {
         conflict: "Needs a decision",
         deletion: "Deletion to confirm",
         new: "Not sent yet",
+        tooLarge: "Too large",
       },
       open: "Open",
     },
