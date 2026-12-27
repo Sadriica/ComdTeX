@@ -5,8 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.39.3] - 2026-12-26
+
 ### Fixed
 - **Council sync no longer fails on a large batch of long notes.** Notes are now sent in requests limited by size (8 MiB) as well as by count, and a request Council still finds too large is halved and retried. A note that is too large on its own is left out, named in the sync message and marked in the Council panel, while the others sync; it is sent again once it changes.
+- **Each vault starts its Council sync from its own empty state.** Opening a second vault in the same session could take over the pending decisions and ignored notes of the first.
 
 ## [1.39.2] - 2026-12-25
 
