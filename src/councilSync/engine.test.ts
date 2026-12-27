@@ -37,7 +37,10 @@ describe("state", () => {
     const first = await loadState(new MemoryStateStore())
     first.ignoredIds.push("note-1")
     first.ignoredPaths.push("Council/a.md")
-    expect(await loadState(new MemoryStateStore())).toMatchObject({ ignoredIds: [], ignoredPaths: [] })
+    expect(await loadState(new MemoryStateStore())).toMatchObject({
+      ignoredIds: [],
+      ignoredPaths: [],
+    })
   })
 })
 
