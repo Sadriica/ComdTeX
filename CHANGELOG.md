@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.39.3] - 2026-12-26
+## [1.39.3] - 2026-12-28
 
 ### Fixed
 - **Council sync no longer fails on a large batch of long notes.** Notes are now sent in requests limited by size (8 MiB) as well as by count, and a request Council still finds too large is halved and retried. A note that is too large on its own is left out, named in the sync message and marked in the Council panel, while the others sync; it is sent again once it changes.
