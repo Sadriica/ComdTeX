@@ -44,7 +44,7 @@ modules:
         done
     sources:
       - type: file
-        url: https://github.com/Sadriica/ComdTeX/releases/download/v1.16.0/comdtex_1.16.0_amd64.deb
+        url: https://github.com/Wammmmbi/ComdTeX/releases/download/v1.16.0/comdtex_1.16.0_amd64.deb
         sha256: a56c414210c350af37be1d2dceaf5e64abc91ce7219a2cb68297896fa549777a
         dest-filename: comdtex.deb
       - type: file

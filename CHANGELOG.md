@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **The repository moved to `github.com/Wammmmbi/ComdTeX`.** The account was renamed: the updater, the install script and every link use the new address. Installed versions keep updating through GitHub's redirect.
+
 ## [1.39.3] - 2026-12-28
 
 ### Fixed

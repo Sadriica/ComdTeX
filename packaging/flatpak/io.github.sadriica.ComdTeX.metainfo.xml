@@ -27,8 +27,8 @@
   </description>
   <launchable type="desktop-id">io.github.sadriica.ComdTeX.desktop</launchable>
   <url type="homepage">https://comdtex.witara.site</url>
-  <url type="bugtracker">https://github.com/Sadriica/ComdTeX/issues</url>
-  <url type="vcs-browser">https://github.com/Sadriica/ComdTeX</url>
+  <url type="bugtracker">https://github.com/Wammmmbi/ComdTeX/issues</url>
+  <url type="vcs-browser">https://github.com/Wammmmbi/ComdTeX</url>
   <content_rating type="oars-1.1" />
   <releases>
     <release version="1.16.0" date="2026-07-30" />

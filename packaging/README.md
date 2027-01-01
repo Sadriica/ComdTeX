@@ -27,12 +27,12 @@ Validate before submitting. On Windows: `winget validate --manifest <version dir
 Needs a Windows machine (or CI runner) and a GitHub account that can fork `microsoft/winget-pkgs`.
 
 1. `winget install Microsoft.WingetCreate`, then `wingetcreate token --store` with a classic GitHub token that has `public_repo` scope.
-2. Run `winget/update.sh <version>`, copy the version dir into a fork of `microsoft/winget-pkgs` under `manifests/s/Sadriica/ComdTeX/<version>/`, or let wingetcreate build it: `wingetcreate new https://github.com/Sadriica/ComdTeX/releases/download/v<version>/comdtex_<version>_x64-setup.exe`, answering with the same metadata as the locale file.
+2. Run `winget/update.sh <version>`, copy the version dir into a fork of `microsoft/winget-pkgs` under `manifests/s/Sadriica/ComdTeX/<version>/`, or let wingetcreate build it: `wingetcreate new https://github.com/Wammmmbi/ComdTeX/releases/download/v<version>/comdtex_<version>_x64-setup.exe`, answering with the same metadata as the locale file.
 3. Submit with `wingetcreate submit <manifest dir>` (or open the PR from your fork). The winget bots validate the installer; fix anything they report in the same PR. The first PR needs a human moderator approval, which can take days.
 
 ### Updates after the first PR is merged
 
-Use `wingetcreate update Sadriica.ComdTeX --version <version> --urls https://github.com/Sadriica/ComdTeX/releases/download/v<version>/comdtex_<version>_x64-setup.exe --submit --token <token>`. It downloads the installer, computes the hash and opens the PR, so `winget/update.sh` is not needed for it. Run it from a `windows-latest` job triggered on `release: published` (the official `vedantmgoyal9/winget-releaser` action does the same thing) with the token in a repository secret such as `WINGET_TOKEN`. Such a job does not exist yet. `winget/update.sh` remains the way to regenerate and inspect the manifests locally or to feed a custom job.
+Use `wingetcreate update Sadriica.ComdTeX --version <version> --urls https://github.com/Wammmmbi/ComdTeX/releases/download/v<version>/comdtex_<version>_x64-setup.exe --submit --token <token>`. It downloads the installer, computes the hash and opens the PR, so `winget/update.sh` is not needed for it. Run it from a `windows-latest` job triggered on `release: published` (the official `vedantmgoyal9/winget-releaser` action does the same thing) with the token in a repository secret such as `WINGET_TOKEN`. Such a job does not exist yet. `winget/update.sh` remains the way to regenerate and inspect the manifests locally or to feed a custom job.
 
 The one-line installer (`scripts/install.sh`) and the raw release assets remain the primary channel and need no per-release action.
 

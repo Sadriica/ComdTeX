@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately through GitHub security advisories on this repository: open the **Security** tab and choose **Report a vulnerability** (https://github.com/Sadriica/ComdTeX/security/advisories/new). Do not open a public issue for a vulnerability.
+Please report security problems privately through GitHub security advisories on this repository: open the **Security** tab and choose **Report a vulnerability** (https://github.com/Wammmmbi/ComdTeX/security/advisories/new). Do not open a public issue for a vulnerability.
 
 Include the ComdTeX version, your operating system, and the steps to reproduce. You will get an answer in the advisory thread. Fixes ship in a normal release, and the advisory is published once a fixed version is available.
 

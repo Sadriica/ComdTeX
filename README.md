@@ -1,6 +1,6 @@
 # ComdTeX
 
-![CI](https://github.com/Sadriica/ComdTeX/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Wammmmbi/ComdTeX/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 
 Desktop editor for `Markdown + LaTeX` aimed at mathematics and science, built with `Tauri + React + TypeScript`.
@@ -457,7 +457,7 @@ All cited entries are collected into a bibliography at the bottom of the preview
 Downloads the latest AppImage, verifies its checksum, and integrates it with your desktop: launcher entry (rofi / wofi / GNOME / KDE), icon, and a `comdtex` command. Everything under `~/.local`, no sudo. On Arch-based distros it additionally extracts the AppImage and removes its bundled `libwayland-*` (older than the system's Mesa/Wayland stack; they crash WebKit's EGL init and leave a blank white window), so the app runs against the system libraries:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Sadriica/ComdTeX/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Wammmmbi/ComdTeX/main/scripts/install.sh | bash
 ```
 
 Re-run it anytime to update; `--uninstall` removes it cleanly (vaults and settings untouched).
@@ -473,13 +473,13 @@ cd packaging/aur/comdtex-bin && makepkg -si
 ### Linux: build from source
 
 ```bash
-git clone https://github.com/Sadriica/ComdTeX && cd ComdTeX
+git clone https://github.com/Wammmmbi/ComdTeX && cd ComdTeX
 ./scripts/build-from-source.sh --install   # checks deps (per-distro hints), builds, integrates
 ```
 
 ### Linux: AppImage (universal)
 
-Download the `.AppImage` from the [latest release](https://github.com/Sadriica/ComdTeX/releases/latest), make it executable, and run it:
+Download the `.AppImage` from the [latest release](https://github.com/Wammmmbi/ComdTeX/releases/latest), make it executable, and run it:
 
 ```bash
 chmod +x comdtex_*.AppImage
@@ -492,7 +492,7 @@ The released AppImage is patched in CI for Mesa 24+ EGL compatibility (libwaylan
 
 ### Linux: Debian/Ubuntu (.deb)
 
-Download the `.deb` from the [latest release](https://github.com/Sadriica/ComdTeX/releases/latest) and install it:
+Download the `.deb` from the [latest release](https://github.com/Wammmmbi/ComdTeX/releases/latest) and install it:
 
 ```bash
 sudo dpkg -i comdtex_*.deb
@@ -511,7 +511,7 @@ Use the one-line installer or the PKGBUILD above. The installer applies the extr
 
 ### Windows
 
-Download the `.exe` (NSIS installer) from the [latest release](https://github.com/Sadriica/ComdTeX/releases/latest) and run it.
+Download the `.exe` (NSIS installer) from the [latest release](https://github.com/Wammmmbi/ComdTeX/releases/latest) and run it.
 
 ### macOS (beta, unsigned)
 
@@ -545,7 +545,7 @@ ComdTeX checks for a new version on startup. If there is one, a banner appears i
 
 An unpacked copy (the Arch path of the one-line installer, or a source build) cannot replace itself, so its banner copies the installer command instead; run it in a terminal to update. A mounted AppImage needs FUSE 2 (`libfuse.so.2`; `libfuse2t64` on Ubuntu 24.04, `fuse2` on Arch).
 
-In-app updates start with the first version after 1.30.0; up to 1.30.0, download each new version from the [releases page](https://github.com/Sadriica/ComdTeX/releases/latest).
+In-app updates start with the first version after 1.30.0; up to 1.30.0, download each new version from the [releases page](https://github.com/Wammmmbi/ComdTeX/releases/latest).
 
 ---
 
@@ -600,7 +600,7 @@ Full path from a clean machine to a packaged desktop app.
 **2. Clone the repository**
 
 ```bash
-git clone https://github.com/Sadriica/ComdTeX.git
+git clone https://github.com/Wammmmbi/ComdTeX.git
 cd ComdTeX
 ```
 
@@ -750,7 +750,7 @@ Contributions are welcome. Open an issue before submitting a large change so we 
 ### Setup
 
 ```bash
-git clone https://github.com/Sadriica/ComdTeX.git
+git clone https://github.com/Wammmmbi/ComdTeX.git
 cd ComdTeX
 npm install
 npm run tauri dev
@@ -860,4 +860,4 @@ ComdTeX bundles open-source components. Notable ones with their own licenses:
 
 ## License
 
-MIT © [ComdTeX contributors](https://github.com/Sadriica/ComdTeX)
+MIT © [ComdTeX contributors](https://github.com/Wammmmbi/ComdTeX)

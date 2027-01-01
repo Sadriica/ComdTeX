@@ -11,7 +11,7 @@ export interface UpdateInfo {
 
 /** Shell command that installs or updates ComdTeX on Linux (scripts/install.sh). */
 export const LINUX_INSTALL_COMMAND =
-  "curl -fsSL https://raw.githubusercontent.com/Sadriica/ComdTeX/main/scripts/install.sh | bash"
+  "curl -fsSL https://raw.githubusercontent.com/Wammmmbi/ComdTeX/main/scripts/install.sh | bash"
 
 async function updatesByHand(): Promise<boolean> {
   try {

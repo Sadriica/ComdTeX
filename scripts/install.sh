@@ -21,10 +21,10 @@
 #   ./install.sh --uninstall     remove everything listed above
 #
 # One-liner:
-#   curl -fsSL https://raw.githubusercontent.com/Sadriica/ComdTeX/main/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Wammmmbi/ComdTeX/main/scripts/install.sh | bash
 set -euo pipefail
 
-REPO="Sadriica/ComdTeX"
+REPO="Wammmmbi/ComdTeX"
 APP_ID="com.comdtex"
 BIN_DIR="${HOME}/.local/bin"
 APP_PATH="${BIN_DIR}/comdtex.AppImage"

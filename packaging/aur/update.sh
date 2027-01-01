@@ -16,7 +16,7 @@ VER="${VER#v}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKGDIR="${DIR}/comdtex-bin"
 PKGBUILD="${PKGDIR}/PKGBUILD"
-REPO="Sadriica/ComdTeX"
+REPO="Wammmmbi/ComdTeX"
 
 DEB_SHA=$(curl -fsSL "https://github.com/${REPO}/releases/download/v${VER}/comdtex_${VER}_amd64.deb.sha256" | awk '{print $1}')
 LIC_SHA=$(curl -fsSL "https://raw.githubusercontent.com/${REPO}/v${VER}/LICENSE" | sha256sum | awk '{print $1}')

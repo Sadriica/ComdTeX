@@ -4,7 +4,7 @@ import { useT } from "./i18n"
 import { ExternalLink, Icon, TriangleAlert } from "./icons"
 import { docsUrl } from "./docsLinks"
 
-const DOCS_BASE = "https://github.com/sadriica/comdtex/blob/main/docs/installing-deps.md"
+const DOCS_BASE = "https://github.com/Wammmmbi/ComdTeX/blob/main/docs/installing-deps.md"
 
 export type DepName = "pandoc" | "zip"
 

@@ -23,7 +23,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-REPO="Sadriica/ComdTeX"
+REPO="Wammmmbi/ComdTeX"
 ASSET="comdtex_${VER}_x64-setup.exe"
 BASE="https://github.com/${REPO}/releases/download/v${VER}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

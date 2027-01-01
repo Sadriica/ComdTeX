@@ -5,11 +5,11 @@ PackageVersion: 1.39.3
 PackageLocale: en-US
 Publisher: Witara
 PublisherUrl: https://witara.site
-PublisherSupportUrl: https://github.com/Sadriica/ComdTeX/issues
+PublisherSupportUrl: https://github.com/Wammmmbi/ComdTeX/issues
 PackageName: ComdTeX
 PackageUrl: https://comdtex.witara.site
 License: MIT
-LicenseUrl: https://github.com/Sadriica/ComdTeX/blob/main/LICENSE
+LicenseUrl: https://github.com/Wammmmbi/ComdTeX/blob/main/LICENSE
 ShortDescription: Desktop editor for Markdown and LaTeX aimed at mathematics and science.
 Description: |-
   ComdTeX is a desktop editor for academic writing in Markdown + LaTeX.
@@ -26,6 +26,6 @@ Tags:
   - math
   - academic
   - editor
-ReleaseNotesUrl: https://github.com/Sadriica/ComdTeX/releases/tag/v1.39.3
+ReleaseNotesUrl: https://github.com/Wammmmbi/ComdTeX/releases/tag/v1.39.3
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
